@@ -1,38 +1,28 @@
 import type { Page } from '@playwright/test';
 
-import { CATALOGUE_DATA_URL } from '../src/shop/addresses';
+import { sectionIds } from '../src/content/anchors';
+import {
+  CATALOGUE_DATA_URL,
+  CURRENCY_WITNESS_DATA_URL,
+} from '../src/shop/addresses';
 import {
   dragByPixels,
+  findLightScene,
   findSpot,
   findSpotInput,
+} from './light-stage';
+import {
+  scrollDownByHalfViewports,
   scrollToCoverProgress,
   scrollToY,
-} from './light-stage';
-import { CURRENCY_WITNESS_URL, expect, test } from './test';
-
-const sectionIds = [
-  'start',
-  'licht',
-  'lichtszene',
-  'museum',
-  'zuhause',
-  'aufnahmen',
-  'system',
-  'set',
-  'fragen',
-  'planung',
-];
+} from './scrolling';
+import { expect, test } from './test';
 
 const scrollFromTopToBottom = async (page: Page): Promise<void> => {
-  const viewportHeight = page.viewportSize()?.height ?? 720;
   const pageHeight = await page.evaluate(
     () => document.documentElement.scrollHeight,
   );
-
-  for (let scrollY = 0; scrollY <= pageHeight; scrollY += viewportHeight / 2) {
-    await scrollToY(page, scrollY);
-  }
-
+  await scrollDownByHalfViewports(page, pageHeight);
   await scrollToY(page, pageHeight);
 };
 
@@ -46,7 +36,7 @@ test('the page answers as a German document with one h1, one main, and a section
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('main')).toHaveCount(1);
 
-  for (const sectionId of sectionIds) {
+  for (const sectionId of Object.values(sectionIds)) {
     await expect(page.locator(`main section#${sectionId}`)).toHaveCount(1);
   }
 });
@@ -93,9 +83,13 @@ test('the page logs no console error and no violation of the content security po
 
   await page.goto('/');
   await scrollFromTopToBottom(page);
-  const gallery = page.locator('#lichtszene light-scene');
+  const gallery = findLightScene(page, sectionIds.galleryScene);
   await scrollToCoverProgress(gallery, 0.3);
-  const positionInput = findSpotInput(gallery, 'Galerie', 'position');
+  const positionInput = findSpotInput({
+    scene: gallery,
+    spotName: 'Galerie',
+    axis: 'position',
+  });
   await positionInput.focus();
   await positionInput.press('ArrowLeft');
   await dragByPixels({
@@ -154,29 +148,24 @@ test('until the offer nears the viewport no request leaves the site, then exactl
     },
   ]);
   await page.goto('/');
-  const offerTop = await page
-    .locator('#set')
-    .evaluate((offer) => offer.getBoundingClientRect().top + window.scrollY);
-  const viewportHeight = page.viewportSize()?.height ?? 720;
-  const farFromOfferY = offerTop - viewportHeight - 900;
-
-  for (
-    let scrollY = 0;
-    scrollY <= farFromOfferY;
-    scrollY += viewportHeight / 2
-  ) {
-    await scrollToY(page, scrollY);
-  }
-
+  const offer = page.locator(`#${sectionIds.offer}`);
+  const farFromOfferY = await offer.evaluate(
+    (element) =>
+      element.getBoundingClientRect().top +
+      window.scrollY -
+      window.innerHeight -
+      900,
+  );
+  await scrollDownByHalfViewports(page, farFromOfferY);
   await page.waitForLoadState('networkidle');
 
   expect(shopRequests).toEqual([]);
 
-  await page.locator('#set').scrollIntoViewIfNeeded();
+  await offer.scrollIntoViewIfNeeded();
   await expect.poll(() => shopRequests.length).toBe(2);
 
   expect(shopRequests.map((request) => request.url()).toSorted()).toEqual(
-    [CATALOGUE_DATA_URL, CURRENCY_WITNESS_URL].toSorted(),
+    [CATALOGUE_DATA_URL, CURRENCY_WITNESS_DATA_URL].toSorted(),
   );
 
   for (const request of shopRequests) {
@@ -203,7 +192,7 @@ test('the museum video does not play by itself, shows its poster, has controls, 
   page,
 }) => {
   await page.goto('/');
-  const video = page.locator('#museum video');
+  const video = page.locator(`#${sectionIds.museumProof} video`);
   await video.scrollIntoViewIfNeeded();
   const state = await video.evaluate((element: HTMLVideoElement) => ({
     autoplay: element.autoplay,

@@ -31,8 +31,6 @@
   p,
   ul,
   ol,
-  dl,
-  dd,
   figure {
     margin: 0;
   }
@@ -47,8 +45,14 @@
   h2,
   h3 {
     font-weight: var(--weight-display);
+    font-stretch: var(--stretch-display);
+    line-height: var(--leading-heading);
     text-wrap: balance;
     overflow-wrap: break-word;
+  }
+
+  h3 {
+    font-size: var(--text-subheading);
   }
 
   p {
@@ -56,8 +60,13 @@
     text-wrap: pretty;
   }
 
+  figcaption {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
   img,
-  svg,
   video {
     display: block;
     max-inline-size: 100%;
@@ -66,6 +75,15 @@
 
   a {
     color: inherit;
+    text-decoration-thickness: var(--underline-thickness);
+    text-underline-offset: var(--underline-offset);
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+    transition: text-decoration-color var(--duration-quick) var(--ease-light);
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration-color: currentColor;
   }
 
   :focus-visible {
@@ -94,6 +112,12 @@
     *,
     ::before,
     ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* A browser that does not know ::details-content drops a whole selector list that names it. */
+    ::details-content {
       animation: none !important;
       transition: none !important;
     }

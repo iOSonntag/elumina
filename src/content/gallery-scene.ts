@@ -3,17 +3,10 @@ import { neutralColourTemperature } from '@/product/facts';
 
 import type { LightSceneDefinition } from '@/light-scene/definition';
 
+import { sectionIds } from './anchors';
 import { buildMetCredit } from './met-credit';
 
-export const gallerySceneHeading = 'Zieh das Licht.';
-
-export const gallerySceneInvitation =
-  'Fass den Spot an der Schiene oder sein Licht an der Wand, und zieh ihn über das Bild.';
-
-export const gallerySceneExplanation =
-  'So arbeitet Elumina an deiner Wand: Der Spot haftet magnetisch auf der Schiene. Du schiebst ihn dorthin, wo etwas zu sehen ist, und richtest ihn aus.';
-
-export const galleryScene = {
+const galleryDefinition = {
   colourTemperatureKelvin: neutralColourTemperature.kelvin,
   spots: [
     {
@@ -46,3 +39,11 @@ export const galleryScene = {
     'Die Szene veranschaulicht gerichtetes Licht, sie ist keine Messung und keine Simulation der Farbwiedergabe.',
   travelStartPositionMeters: 1.38,
 } satisfies LightSceneDefinition;
+
+export const galleryScene = {
+  id: sectionIds.galleryScene,
+  heading: 'Zieh das Licht.',
+  lead: 'Fass den Spot an der Schiene oder sein Licht an der Wand, und zieh ihn über das Bild.',
+  text: 'So arbeitet Elumina an deiner Wand: Der Spot haftet magnetisch auf der Schiene. Du schiebst ihn dorthin, wo etwas zu sehen ist, und richtest ihn aus.',
+  definition: galleryDefinition,
+};

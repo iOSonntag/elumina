@@ -1,12 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { sectionIds } from '../src/content/anchors';
+import { stageGeometry } from '../src/light-scene/stage';
 import {
   dragByPixels,
+  findLightScene,
   findSpot,
   findSpotInput,
   readSpotOnWall,
-  scrollToCoverProgress,
 } from './light-stage';
+import type { SpotInputAxis } from './light-stage';
+import { scrollToCoverProgress } from './scrolling';
 import { expect, test } from './test';
 
 // At the 720 px of the desktop default a scene is taller than the viewport where its travel ends, so the
@@ -16,6 +20,8 @@ test.use({ viewport: { width: 1280, height: 1000 } });
 const METER_TOLERANCE = 0.004;
 const DRAG_TOLERANCE_METERS = 0.015;
 
+// The definitions of src/content import their pictures, which the loader of Playwright cannot read, so
+// the spec states the placements they define.
 const definedPlacements = {
   gallery: [{ spotName: 'Galerie', positionMeters: 0.76, dropMeters: 0.78 }],
   home: [
@@ -24,14 +30,9 @@ const definedPlacements = {
     { spotName: 'Iris', positionMeters: 1.27, dropMeters: 1.1 },
   ],
 };
-
-const findGalleryScene = (page: Page): Locator => {
-  return page.locator('#lichtszene light-scene');
-};
-
-const findHomeScene = (page: Page): Locator => {
-  return page.locator('#zuhause light-scene');
-};
+const GALLERY_TRAVEL_START_POSITION_METERS = 1.38;
+const RAIL_END_POSITION_METERS =
+  stageGeometry.railLengthMeters - stageGeometry.spotWidthMeters / 2;
 
 // Past the middle of the cover range the travel of the gallery spot has ended at its definition, and
 // the whole scene still stands in the viewport.
@@ -47,9 +48,41 @@ const readTravelledPositionMeters = async (
   );
 };
 
+const readInlineSpotMeters = async (params: {
+  scene: Locator;
+  spotName: string;
+  property: '--spot-position' | '--spot-drop';
+}): Promise<number> => {
+  return Number(
+    await findSpot(params.scene, params.spotName).evaluate(
+      (spot: HTMLElement, property) => spot.style.getPropertyValue(property),
+      params.property,
+    ),
+  );
+};
+
 const scrollGalleryPastTravel = async (gallery: Locator): Promise<void> => {
   await scrollToCoverProgress(gallery, COVER_PAST_TRAVEL);
   await expect.poll(() => readTravelledPositionMeters(gallery)).toBe(0.76);
+};
+
+// The scene travels until about the middle of its cover range, so at a fifth the spot is on its way.
+const scrollGalleryIntoTravel = async (gallery: Locator): Promise<number> => {
+  await scrollToCoverProgress(gallery, 0.2);
+  await expect(gallery).toHaveAttribute('data-state', 'travelling');
+  await expect
+    .poll(async () => {
+      const travelledPositionMeters =
+        await readTravelledPositionMeters(gallery);
+
+      return (
+        travelledPositionMeters > 0.8 &&
+        travelledPositionMeters < GALLERY_TRAVEL_START_POSITION_METERS
+      );
+    }, 'the spot stands on its way from its start to its definition')
+    .toBe(true);
+
+  return await readTravelledPositionMeters(gallery);
 };
 
 const expectSpotStandsAt = async (params: {
@@ -77,12 +110,47 @@ const expectSpotStandsAt = async (params: {
     .toBe(true);
 };
 
-const readInputMeters = async (
-  scene: Locator,
-  spotName: string,
-  axis: 'position' | 'drop',
-): Promise<number> => {
-  return Number(await findSpotInput(scene, spotName, axis).inputValue());
+const readInputMeters = async (params: {
+  scene: Locator;
+  spotName: string;
+  axis: SpotInputAxis;
+}): Promise<number> => {
+  return Number(await findSpotInput(params).inputValue());
+};
+
+// The value the build wrote into the input from the definition, before any script or hand moved it.
+const readDefinedInputMeters = async (input: Locator): Promise<number> => {
+  return await input.evaluate((element: HTMLInputElement) =>
+    Number(element.defaultValue),
+  );
+};
+
+const setInputByScript = async (
+  input: Locator,
+  value: string,
+): Promise<void> => {
+  await input.evaluate((element: HTMLInputElement, newValue) => {
+    element.value = newValue;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+};
+
+const findTopmostSpotAtCentreOf = async (
+  target: Locator,
+): Promise<{ spotName: string | null; insideBody: boolean }> => {
+  return await target.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const topmost = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    const spot = topmost?.closest<HTMLElement>('.light-stage-spot') ?? null;
+
+    return {
+      spotName: spot?.dataset.spotName ?? null,
+      insideBody: topmost?.closest('.light-stage-spot-body') !== null,
+    };
+  });
 };
 
 test.describe('built as shipped, with JavaScript off', () => {
@@ -93,24 +161,30 @@ test.describe('built as shipped, with JavaScript off', () => {
   }) => {
     await page.goto('/');
     const scenes = [
-      { scene: findGalleryScene(page), placements: definedPlacements.gallery },
-      { scene: findHomeScene(page), placements: definedPlacements.home },
+      {
+        scene: findLightScene(page, sectionIds.galleryScene),
+        placements: definedPlacements.gallery,
+      },
+      {
+        scene: findLightScene(page, sectionIds.homeScene),
+        placements: definedPlacements.home,
+      },
     ];
 
     for (const entry of scenes) {
       await scrollToCoverProgress(entry.scene, COVER_PAST_TRAVEL);
 
       for (const placement of entry.placements) {
-        const positionInput = findSpotInput(
-          entry.scene,
-          placement.spotName,
-          'position',
-        );
-        const dropInput = findSpotInput(
-          entry.scene,
-          placement.spotName,
-          'drop',
-        );
+        const positionInput = findSpotInput({
+          scene: entry.scene,
+          spotName: placement.spotName,
+          axis: 'position',
+        });
+        const dropInput = findSpotInput({
+          scene: entry.scene,
+          spotName: placement.spotName,
+          axis: 'drop',
+        });
         await expect(positionInput).toBeDisabled();
         await expect(dropInput).toBeDisabled();
         await expect(positionInput).toHaveValue(
@@ -139,37 +213,52 @@ test.describe('with JavaScript', () => {
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
-    const home = findHomeScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
+    const home = findLightScene(page, sectionIds.homeScene);
+    const galleryPositionInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
+    const blumenPositionInput = findSpotInput({
+      scene: home,
+      spotName: 'Blumen',
+      axis: 'position',
+    });
+    const irisDropInput = findSpotInput({
+      scene: home,
+      spotName: 'Iris',
+      axis: 'drop',
+    });
 
-    await expect(findSpotInput(gallery, 'Galerie', 'position')).toBeEnabled();
-    await expect(findSpotInput(gallery, 'Galerie', 'position')).toHaveAttribute(
+    await expect(galleryPositionInput).toBeEnabled();
+    await expect(galleryPositionInput).toHaveAttribute(
       'aria-valuetext',
       '0,76 Meter',
     );
-    await expect(findSpotInput(gallery, 'Galerie', 'drop')).toHaveAttribute(
-      'aria-valuetext',
-      '0,78 Meter',
-    );
-    await expect(findSpotInput(home, 'Blumen', 'position')).toBeEnabled();
-    await expect(findSpotInput(home, 'Blumen', 'position')).toHaveAttribute(
+    await expect(
+      findSpotInput({ scene: gallery, spotName: 'Galerie', axis: 'drop' }),
+    ).toHaveAttribute('aria-valuetext', '0,78 Meter');
+    await expect(blumenPositionInput).toBeEnabled();
+    await expect(blumenPositionInput).toHaveAttribute(
       'aria-valuetext',
       '0,32 Meter',
     );
-    await expect(findSpotInput(home, 'Iris', 'drop')).toBeEnabled();
-    await expect(findSpotInput(home, 'Iris', 'drop')).toHaveAttribute(
-      'aria-valuetext',
-      '1,10 Meter',
-    );
+    await expect(irisDropInput).toBeEnabled();
+    await expect(irisDropInput).toHaveAttribute('aria-valuetext', '1,10 Meter');
   });
 
   test('an arrow key on the place input of the gallery spot moves the spot and its light by one step', async ({
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
     await scrollGalleryPastTravel(gallery);
-    const positionInput = findSpotInput(gallery, 'Galerie', 'position');
+    const positionInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
 
     await positionInput.focus();
     await positionInput.press('ArrowRight');
@@ -188,9 +277,13 @@ test.describe('with JavaScript', () => {
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
     await scrollGalleryPastTravel(gallery);
-    const dropInput = findSpotInput(gallery, 'Galerie', 'drop');
+    const dropInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'drop',
+    });
 
     await dropInput.focus();
     await dropInput.press('ArrowDown');
@@ -216,11 +309,60 @@ test.describe('with JavaScript', () => {
     });
   });
 
+  test('the page keys on the drop input step the gallery light ten times as far as the arrows, in the same direction', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const gallery = findLightScene(page, sectionIds.galleryScene);
+    await scrollGalleryPastTravel(gallery);
+    const dropInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'drop',
+    });
+    const definedDropMeters = await readDefinedInputMeters(dropInput);
+    const pageStepMeters = 10 * stageGeometry.stepMeters;
+    const keyCases = [
+      { key: 'PageDown', stepMeters: pageStepMeters, backKey: 'PageUp' },
+      { key: 'PageUp', stepMeters: -pageStepMeters, backKey: 'PageDown' },
+      {
+        key: 'ArrowDown',
+        stepMeters: stageGeometry.stepMeters,
+        backKey: 'ArrowUp',
+      },
+      {
+        key: 'ArrowUp',
+        stepMeters: -stageGeometry.stepMeters,
+        backKey: 'ArrowDown',
+      },
+    ];
+    const expectDropAt = async (dropMeters: number): Promise<void> => {
+      expect(Number(await dropInput.inputValue())).toBeCloseTo(dropMeters, 5);
+      expect(
+        await readInlineSpotMeters({
+          scene: gallery,
+          spotName: 'Galerie',
+          property: '--spot-drop',
+        }),
+      ).toBeCloseTo(dropMeters, 5);
+    };
+
+    await dropInput.focus();
+
+    for (const keyCase of keyCases) {
+      await dropInput.press(keyCase.key);
+      await expectDropAt(definedDropMeters + keyCase.stepMeters);
+
+      await dropInput.press(keyCase.backKey);
+      await expectDropAt(definedDropMeters);
+    }
+  });
+
   test('a drag of the light moves the gallery spot along the rail and aims it where it is let go', async ({
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
     await scrollGalleryPastTravel(gallery);
     const before = await readSpotOnWall(gallery, 'Galerie');
 
@@ -231,17 +373,23 @@ test.describe('with JavaScript', () => {
       deltaYPixels: 0.3 * before.pixelsPerMeter,
     });
 
-    expect(
-      Math.abs((await readInputMeters(gallery, 'Galerie', 'position')) - 0.56),
-    ).toBeLessThan(DRAG_TOLERANCE_METERS);
-    expect(
-      Math.abs((await readInputMeters(gallery, 'Galerie', 'drop')) - 1.08),
-    ).toBeLessThan(DRAG_TOLERANCE_METERS);
+    const positionMeters = await readInputMeters({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
+    const dropMeters = await readInputMeters({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'drop',
+    });
+    expect(Math.abs(positionMeters - 0.56)).toBeLessThan(DRAG_TOLERANCE_METERS);
+    expect(Math.abs(dropMeters - 1.08)).toBeLessThan(DRAG_TOLERANCE_METERS);
     await expectSpotStandsAt({
       scene: gallery,
       spotName: 'Galerie',
-      positionMeters: await readInputMeters(gallery, 'Galerie', 'position'),
-      dropMeters: await readInputMeters(gallery, 'Galerie', 'drop'),
+      positionMeters: positionMeters,
+      dropMeters: dropMeters,
     });
   });
 
@@ -249,7 +397,7 @@ test.describe('with JavaScript', () => {
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
     await scrollGalleryPastTravel(gallery);
     const before = await readSpotOnWall(gallery, 'Galerie');
 
@@ -260,23 +408,70 @@ test.describe('with JavaScript', () => {
       deltaYPixels: 0.3 * before.pixelsPerMeter,
     });
 
-    expect(
-      Math.abs((await readInputMeters(gallery, 'Galerie', 'position')) - 0.56),
-    ).toBeLessThan(DRAG_TOLERANCE_METERS);
-    await expect(findSpotInput(gallery, 'Galerie', 'drop')).toHaveValue('0.78');
+    const positionMeters = await readInputMeters({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
+    expect(Math.abs(positionMeters - 0.56)).toBeLessThan(DRAG_TOLERANCE_METERS);
+    await expect(
+      findSpotInput({ scene: gallery, spotName: 'Galerie', axis: 'drop' }),
+    ).toHaveValue('0.78');
     await expectSpotStandsAt({
       scene: gallery,
       spotName: 'Galerie',
-      positionMeters: await readInputMeters(gallery, 'Galerie', 'position'),
+      positionMeters: positionMeters,
       dropMeters: 0.78,
     });
+  });
+
+  test('a press on the head of the gallery spot takes the spot, not its light, even with the light aimed right below it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const gallery = findLightScene(page, sectionIds.galleryScene);
+    await scrollGalleryPastTravel(gallery);
+    const dropInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'drop',
+    });
+    await dropInput.focus();
+    await dropInput.press('Home');
+    await expect(dropInput).toHaveValue(
+      String(stageGeometry.dropRangeMeters.minimum),
+    );
+    const head = findSpot(gallery, 'Galerie').locator('.light-stage-spot-head');
+
+    expect(await findTopmostSpotAtCentreOf(head)).toEqual({
+      spotName: 'Galerie',
+      insideBody: true,
+    });
+
+    const before = await readSpotOnWall(gallery, 'Galerie');
+    await dragByPixels({
+      page: page,
+      handle: head,
+      deltaXPixels: -0.2 * before.pixelsPerMeter,
+      deltaYPixels: 0.1 * before.pixelsPerMeter,
+    });
+
+    const positionMeters = await readInputMeters({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
+    expect(Math.abs(positionMeters - 0.56)).toBeLessThan(DRAG_TOLERANCE_METERS);
+    await expect(dropInput).toHaveValue(
+      String(stageGeometry.dropRangeMeters.minimum),
+    );
   });
 
   test('the gallery spot dragged past the right end of the rail stops at the end', async ({
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
     await scrollGalleryPastTravel(gallery);
     const before = await readSpotOnWall(gallery, 'Galerie');
 
@@ -287,13 +482,13 @@ test.describe('with JavaScript', () => {
       deltaYPixels: 0,
     });
 
-    await expect(findSpotInput(gallery, 'Galerie', 'position')).toHaveValue(
-      '1.45',
-    );
+    await expect(
+      findSpotInput({ scene: gallery, spotName: 'Galerie', axis: 'position' }),
+    ).toHaveValue(String(RAIL_END_POSITION_METERS));
     await expectSpotStandsAt({
       scene: gallery,
       spotName: 'Galerie',
-      positionMeters: 1.45,
+      positionMeters: RAIL_END_POSITION_METERS,
       dropMeters: 0.78,
     });
   });
@@ -302,7 +497,7 @@ test.describe('with JavaScript', () => {
     page,
   }) => {
     await page.goto('/');
-    const home = findHomeScene(page);
+    const home = findLightScene(page, sectionIds.homeScene);
     await scrollToCoverProgress(home, 0.5);
     const before = await readSpotOnWall(home, 'Blumen');
 
@@ -313,15 +508,19 @@ test.describe('with JavaScript', () => {
       deltaYPixels: 0,
     });
 
-    const restingPositionMeters = await readInputMeters(
-      home,
-      'Blumen',
-      'position',
-    );
-    expect(Math.abs(Math.abs(restingPositionMeters - 0.95) - 0.1)).toBeLessThan(
-      0.005,
-    );
-    await expect(findSpotInput(home, 'Welle', 'position')).toHaveValue('0.95');
+    const restingPositionMeters = await readInputMeters({
+      scene: home,
+      spotName: 'Blumen',
+      axis: 'position',
+    });
+    expect(
+      Math.abs(
+        Math.abs(restingPositionMeters - 0.95) - stageGeometry.spotWidthMeters,
+      ),
+    ).toBeLessThan(0.005);
+    await expect(
+      findSpotInput({ scene: home, spotName: 'Welle', axis: 'position' }),
+    ).toHaveValue('0.95');
     await expectSpotStandsAt({
       scene: home,
       spotName: 'Blumen',
@@ -334,6 +533,63 @@ test.describe('with JavaScript', () => {
       positionMeters: 0.95,
       dropMeters: 0.58,
     });
+  });
+
+  test('at home a press on the head of a spot takes that spot, not the light of its neighbour aimed below it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const home = findLightScene(page, sectionIds.homeScene);
+    await scrollToCoverProgress(home, 0.5);
+    const welleDropInput = findSpotInput({
+      scene: home,
+      spotName: 'Welle',
+      axis: 'drop',
+    });
+    await welleDropInput.focus();
+    await welleDropInput.press('Home');
+    await expect(welleDropInput).toHaveValue(
+      String(stageGeometry.dropRangeMeters.minimum),
+    );
+    await setInputByScript(
+      findSpotInput({ scene: home, spotName: 'Iris', axis: 'position' }),
+      '1.05',
+    );
+    await expectSpotStandsAt({
+      scene: home,
+      spotName: 'Iris',
+      positionMeters: 1.05,
+      dropMeters: 1.1,
+    });
+    const irisHead = findSpot(home, 'Iris').locator('.light-stage-spot-head');
+
+    expect(await findTopmostSpotAtCentreOf(irisHead)).toEqual({
+      spotName: 'Iris',
+      insideBody: true,
+    });
+
+    const before = await readSpotOnWall(home, 'Iris');
+    await dragByPixels({
+      page: page,
+      handle: irisHead,
+      deltaXPixels: 0.1 * before.pixelsPerMeter,
+      deltaYPixels: 0.1 * before.pixelsPerMeter,
+    });
+
+    const irisPositionMeters = await readInputMeters({
+      scene: home,
+      spotName: 'Iris',
+      axis: 'position',
+    });
+    expect(Math.abs(irisPositionMeters - 1.15)).toBeLessThan(
+      DRAG_TOLERANCE_METERS,
+    );
+    await expect(
+      findSpotInput({ scene: home, spotName: 'Welle', axis: 'position' }),
+    ).toHaveValue('0.95');
+    await expect(welleDropInput).toHaveValue(
+      String(stageGeometry.dropRangeMeters.minimum),
+    );
   });
 });
 
@@ -358,7 +614,11 @@ test.describe('the travel of the gallery spot', () => {
     {
       name: 'a key press on the place input',
       hold: async (_page: Page, gallery: Locator): Promise<void> => {
-        await findSpotInput(gallery, 'Galerie', 'position').press('Shift');
+        await findSpotInput({
+          scene: gallery,
+          spotName: 'Galerie',
+          axis: 'position',
+        }).press('Shift');
       },
     },
   ];
@@ -368,25 +628,15 @@ test.describe('the travel of the gallery spot', () => {
       page,
     }) => {
       await page.goto('/');
-      const gallery = findGalleryScene(page);
-      await scrollToCoverProgress(gallery, 0.2);
+      const gallery = findLightScene(page, sectionIds.galleryScene);
+      const positionInput = findSpotInput({
+        scene: gallery,
+        spotName: 'Galerie',
+        axis: 'position',
+      });
+      const travelledPositionMeters = await scrollGalleryIntoTravel(gallery);
 
-      await expect(gallery).toHaveAttribute('data-state', 'travelling');
-      await expect(findSpotInput(gallery, 'Galerie', 'position')).toHaveValue(
-        '0.76',
-      );
-      await expect
-        .poll(async () => {
-          const travelledPositionMeters =
-            await readTravelledPositionMeters(gallery);
-
-          return (
-            travelledPositionMeters > 0.8 && travelledPositionMeters < 1.38
-          );
-        }, 'the spot stands on its way from 1.38 m to 0.76 m')
-        .toBe(true);
-      const travelledPositionMeters =
-        await readTravelledPositionMeters(gallery);
+      await expect(positionInput).toHaveValue('0.76');
       const before = await readSpotOnWall(gallery, 'Galerie');
 
       await holdCase.hold(page, gallery);
@@ -401,11 +651,11 @@ test.describe('the travel of the gallery spot', () => {
         Math.abs(after.lightPositionMeters - before.lightPositionMeters) *
           after.pixelsPerMeter,
       ).toBeLessThan(1);
-      const heldPositionMeters = await readInputMeters(
-        gallery,
-        'Galerie',
-        'position',
-      );
+      const heldPositionMeters = await readInputMeters({
+        scene: gallery,
+        spotName: 'Galerie',
+        axis: 'position',
+      });
       expect(
         Math.abs(heldPositionMeters - travelledPositionMeters),
       ).toBeLessThan(0.006);
@@ -421,6 +671,41 @@ test.describe('the travel of the gallery spot', () => {
       });
     });
   }
+
+  test('a value set on the place input with no touch, key, or focus before it ends the travel and stands', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const gallery = findLightScene(page, sectionIds.galleryScene);
+    const positionInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
+    const dropInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'drop',
+    });
+    await scrollGalleryIntoTravel(gallery);
+
+    await setInputByScript(positionInput, '0.9');
+
+    await expect(gallery).toHaveAttribute('data-state', 'held');
+    expect(
+      await readInlineSpotMeters({
+        scene: gallery,
+        spotName: 'Galerie',
+        property: '--spot-position',
+      }),
+    ).toBe(0.9);
+    await expect.poll(() => readTravelledPositionMeters(gallery)).toBe(0.9);
+    await expect(positionInput).toHaveValue('0.9');
+    await expect(positionInput).toHaveAttribute('aria-valuetext', '0,90 Meter');
+    await expect(dropInput).toHaveValue(
+      String(await readDefinedInputMeters(dropInput)),
+    );
+  });
 });
 
 test.describe('under reduced motion', () => {
@@ -430,7 +715,7 @@ test.describe('under reduced motion', () => {
     page,
   }) => {
     await page.goto('/');
-    const gallery = findGalleryScene(page);
+    const gallery = findLightScene(page, sectionIds.galleryScene);
 
     for (const coverProgress of [0.15, 0.3, COVER_PAST_TRAVEL]) {
       await scrollToCoverProgress(gallery, coverProgress);
@@ -442,7 +727,11 @@ test.describe('under reduced motion', () => {
       });
     }
 
-    const positionInput = findSpotInput(gallery, 'Galerie', 'position');
+    const positionInput = findSpotInput({
+      scene: gallery,
+      spotName: 'Galerie',
+      axis: 'position',
+    });
     await positionInput.focus();
     await positionInput.press('ArrowLeft');
     await expectSpotStandsAt({
@@ -460,7 +749,35 @@ test.describe('under reduced motion', () => {
       deltaYPixels: 0,
     });
     expect(
-      Math.abs((await readInputMeters(gallery, 'Galerie', 'position')) - 0.95),
+      Math.abs(
+        (await readInputMeters({
+          scene: gallery,
+          spotName: 'Galerie',
+          axis: 'position',
+        })) - 0.95,
+      ),
     ).toBeLessThan(DRAG_TOLERANCE_METERS);
+  });
+
+  test('the answer of a question opens without easing', async ({ page }) => {
+    await page.goto('/');
+    const question = page.locator(`#${sectionIds.questions} details`).first();
+    const answerEase = await question.evaluate((element) => {
+      const style = getComputedStyle(element, '::details-content');
+
+      return {
+        supported: CSS.supports('selector(::details-content)'),
+        transitionDurationsSeconds: style.transitionDuration
+          .split(',')
+          .map((duration) => Number.parseFloat(duration)),
+      };
+    });
+
+    expect(answerEase).toEqual({
+      supported: true,
+      transitionDurationsSeconds: answerEase.transitionDurationsSeconds.map(
+        () => 0,
+      ),
+    });
   });
 });

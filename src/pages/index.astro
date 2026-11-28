@@ -8,10 +8,9 @@ import Dawn from '@/design/Dawn.astro';
 import Ground from '@/design/Ground.astro';
 import DocumentHead from '@/sections/DocumentHead.astro';
 import Footer from '@/sections/Footer.astro';
-import GalleryScene from '@/sections/GalleryScene.astro';
 import Header from '@/sections/Header.astro';
 import Hero from '@/sections/Hero.astro';
-import HomeScene from '@/sections/HomeScene.astro';
+import LightSceneSection from '@/sections/LightSceneSection.astro';
 import MuseumLight from '@/sections/MuseumLight.astro';
 import MuseumProof from '@/sections/MuseumProof.astro';
 import Offer from '@/sections/Offer.astro';
@@ -38,12 +37,12 @@ import SystemSteps from '@/sections/SystemSteps.astro';
       <Ground tone="night">
         <Hero />
         <MuseumLight />
-        <GalleryScene />
+        <LightSceneSection scene="gallery" />
         <MuseumProof />
       </Ground>
       <Dawn />
       <Ground tone="warm">
-        <HomeScene />
+        <LightSceneSection scene="home" />
         <RealLight />
         <SystemSteps />
         <Offer />

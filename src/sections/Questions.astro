@@ -7,7 +7,6 @@ import {
 } from '@/content/questions';
 import ActionLink from '@/design/ActionLink.astro';
 import Section from '@/design/Section.astro';
-import { buildShopPageUrl } from '@/shop/addresses';
 ---
 
 <Section id={sectionIds.questions} heading={questionsHeading}>
@@ -15,7 +14,7 @@ import { buildShopPageUrl } from '@/shop/addresses';
     {questions.map((entry) => (
       <details class="question">
         <summary class="summary">
-          <h3 class="question-text">{entry.question}</h3>
+          <h3>{entry.question}</h3>
         </summary>
         <div class="answer">
           {entry.answer.map((paragraph) => (
@@ -28,7 +27,7 @@ import { buildShopPageUrl } from '@/shop/addresses';
   <ul class="links">
     {questionsLinks.map((link) => (
       <li>
-        <ActionLink href={buildShopPageUrl(link.page)} emphasis="quiet">
+        <ActionLink href={link.href} emphasis="quiet">
           {link.label}
         </ActionLink>
       </li>
@@ -38,13 +37,13 @@ import { buildShopPageUrl } from '@/shop/addresses';
 
 <style>
   .questions {
-    max-inline-size: 48rem;
-    border-block-end: 1px solid var(--line);
+    max-inline-size: var(--measure-wide);
+    border-block-end: var(--rule-width) solid var(--line);
     interpolate-size: allow-keywords;
   }
 
   .question {
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--rule-width) solid var(--line);
   }
 
   .summary {
@@ -52,7 +51,7 @@ import { buildShopPageUrl } from '@/shop/addresses';
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-5);
-    min-block-size: 2.75rem;
+    min-block-size: var(--target-size);
     padding-block: var(--space-4);
     cursor: pointer;
     list-style: none;
@@ -66,19 +65,13 @@ import { buildShopPageUrl } from '@/shop/addresses';
     content: '+';
     flex: none;
     font-size: var(--text-subheading);
-    line-height: 1;
+    line-height: var(--leading-tight);
     color: var(--ink-muted);
     transition: rotate var(--duration-medium) var(--ease-light);
   }
 
   .question[open] > .summary::after {
     rotate: 45deg;
-  }
-
-  .question-text {
-    font-size: var(--text-subheading);
-    font-stretch: var(--stretch-display);
-    line-height: var(--leading-heading);
   }
 
   .answer {

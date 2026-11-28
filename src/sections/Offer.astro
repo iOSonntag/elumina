@@ -21,7 +21,7 @@ import Price from '@/shop/Price.astro';
 <Section id={sectionIds.offer} heading={offerHeading}>
   <div class="set">
     <div class="set-text">
-      <h3 class="set-name">{beginnerSet.name}</h3>
+      <h3>{beginnerSet.name}</h3>
       <p class="set-description">{beginnerSet.text}</p>
       <ObjectLabel
         title={beginnerSet.contentsTitle}
@@ -42,14 +42,13 @@ import Price from '@/shop/Price.astro';
       <Photo
         src={beginnerSet.photo.src}
         alt={beginnerSet.photo.alt}
-        widths={[480, 720, 960, 1280, 1600]}
         sizes="(min-width: 84rem) 47rem, (min-width: 64rem) 56vw, 100vw"
       />
     </div>
   </div>
 
   <div class="parts">
-    <h3 class="parts-heading">{offerPartsHeading}</h3>
+    <h3>{offerPartsHeading}</h3>
     <p class="parts-lead">{offerPartsLead}</p>
     {offerPartGroups.map((group) => (
       <div class="group">
@@ -99,12 +98,6 @@ import Price from '@/shop/Price.astro';
     row-gap: var(--space-5);
   }
 
-  .set-name {
-    font-size: var(--text-subheading);
-    font-stretch: var(--stretch-display);
-    line-height: var(--leading-heading);
-  }
-
   .set-description {
     font-size: var(--text-lead);
     color: var(--ink-muted);
@@ -120,12 +113,6 @@ import Price from '@/shop/Price.astro';
     margin-block-start: var(--space-10);
   }
 
-  .parts-heading {
-    font-size: var(--text-subheading);
-    font-stretch: var(--stretch-display);
-    line-height: var(--leading-heading);
-  }
-
   .parts-lead {
     margin-block-start: var(--space-4);
     color: var(--ink-muted);
@@ -136,7 +123,7 @@ import Price from '@/shop/Price.astro';
     row-gap: var(--space-5);
     margin-block-start: var(--space-7);
     padding-block-start: var(--space-5);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--rule-width) solid var(--line);
   }
 
   .group-name {
@@ -171,7 +158,7 @@ import Price from '@/shop/Price.astro';
   @media (min-width: 64rem) {
     .set {
       grid-template-areas: 'text photo';
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: var(--columns-text-media);
       column-gap: var(--space-8);
       align-items: start;
     }

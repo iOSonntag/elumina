@@ -31,12 +31,18 @@ export const warmColourTemperature = {
   text: formatFigureWithUnit(String(WARM_COLOUR_TEMPERATURE_KELVIN), 'K'),
 } as const satisfies ProductFact & { kelvin: number };
 
+const neutralColourTemperatureFigureText = formatFigureWithUnit(
+  String(NEUTRAL_COLOUR_TEMPERATURE_KELVIN),
+  'K',
+);
+
 // The shop sells 2700 K; 4000 K exists on request alone.
 export const neutralColourTemperature = {
   name: 'Farbtemperatur auf Anfrage',
   kelvin: NEUTRAL_COLOUR_TEMPERATURE_KELVIN,
-  text: `${formatFigureWithUnit(String(NEUTRAL_COLOUR_TEMPERATURE_KELVIN), 'K')} auf Anfrage`,
-} as const satisfies ProductFact & { kelvin: number };
+  figureText: neutralColourTemperatureFigureText,
+  text: `${neutralColourTemperatureFigureText} auf Anfrage`,
+} as const satisfies ProductFact & { kelvin: number; figureText: string };
 
 export type ColourTemperatureKelvin =
   typeof warmColourTemperature.kelvin | typeof neutralColourTemperature.kelvin;
@@ -60,4 +66,28 @@ export const powerPerSpot: ProductFact = {
 export const systemVoltage: ProductFact = {
   name: 'Systemspannung',
   text: formatFigureWithUnit('24', 'V'),
+};
+
+export const plugInSupplyPower: ProductFact = {
+  name: 'Leistung des Steckdosennetzteils',
+  text: formatFigureWithUnit('15', 'W'),
+};
+
+export const builtInSupplyPower: ProductFact = {
+  name: 'Leistung des Einbaunetzteils',
+  text: formatFigureWithUnit('60', 'W'),
+};
+
+const BUILT_IN_SUPPLY_DIMMING_VOLTS = '0–10';
+
+// German joins a figure and its unit to the noun of a compound by hyphens, as in 0–10-V-Dimmer.
+export const builtInSupplyDimming = {
+  name: 'Dimmung des Einbaunetzteils',
+  text: formatFigureWithUnit(BUILT_IN_SUPPLY_DIMMING_VOLTS, 'V'),
+  compoundPrefix: `${BUILT_IN_SUPPLY_DIMMING_VOLTS}-V`,
+} as const satisfies ProductFact & { compoundPrefix: string };
+
+export const ceilingSupplyDimming: ProductFact = {
+  name: 'Dimmung des Deckennetzteils',
+  text: 'nicht dimmbar',
 };

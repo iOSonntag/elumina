@@ -8,7 +8,6 @@ import {
 } from '@/content/planned-rooms';
 import ActionLink from '@/design/ActionLink.astro';
 import Section from '@/design/Section.astro';
-import { buildShopPageUrl } from '@/shop/addresses';
 ---
 
 <Section id={sectionIds.plannedRooms} heading={plannedRoomsHeading}>
@@ -17,10 +16,7 @@ import { buildShopPageUrl } from '@/shop/addresses';
     {plannedRoomsParagraphs.map((paragraph) => (
       <p class="text">{paragraph}</p>
     ))}
-    <ActionLink
-      href={buildShopPageUrl(plannedRoomsAction.page)}
-      emphasis="primary"
-    >
+    <ActionLink href={plannedRoomsAction.href} emphasis="primary">
       {plannedRoomsAction.label}
     </ActionLink>
   </div>

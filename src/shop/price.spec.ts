@@ -1,67 +1,122 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatEuroCents, parseShopPrices } from './price';
-
-const buildCatalogueProduct = (
-  handle: string,
-  prices: unknown[],
-): Record<string, unknown> => {
-  return {
-    handle: handle,
-    variants: prices.map((price) => ({ price: price })),
-  };
-};
-
-const buildCatalogue = (
-  products: Record<string, unknown>[],
-): Record<string, unknown> => {
-  return { products: products };
-};
-
-const buildWitness = (params: {
-  handle: string;
-  price: unknown;
-  currency: unknown;
-}): Record<string, unknown> => {
-  return {
-    product: {
-      handle: params.handle,
-      variants: [{ price: params.price, price_currency: params.currency }],
-    },
-  };
-};
-
-const shopCatalogueProducts = [
-  buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-  buildCatalogueProduct('einbaunetzteil-60w', ['49.90']),
-  buildCatalogueProduct('deckennetzteil-weiss-25w', ['34.90']),
-  buildCatalogueProduct('steckdosennetzteil-schwarz-15w', ['29.90']),
-  buildCatalogueProduct('schiene-weiss-pro-meter', ['14.90']),
-  buildCatalogueProduct('schiene-schwarz-pro-meter', ['14.90']),
-  buildCatalogueProduct('spot-light-black', ['49.90']),
-  buildCatalogueProduct('spot-light-white', ['49.90']),
-];
-
-const shopCatalogue = buildCatalogue(shopCatalogueProducts);
-
-const euroWitness = buildWitness({
-  handle: 'lightit-beginner-set',
-  price: '195.00',
-  currency: 'EUR',
-});
+import {
+  buildCatalogueBody,
+  buildCatalogueProduct,
+  buildCurrencyWitnessBody,
+  euroWitnessBody,
+  realCatalogueBody,
+  realCatalogueProducts,
+} from './shop-answer-fixtures';
 
 const parseWithEuroWitness = (
   catalogue: unknown,
 ): ReturnType<typeof parseShopPrices> => {
   return parseShopPrices({
     catalogue: catalogue,
-    currencyWitness: euroWitness,
+    currencyWitness: euroWitnessBody,
   });
 };
 
+const unreadableWitnesses: { name: string; witness: unknown }[] = [
+  {
+    name: 'the witness names another currency',
+    witness: buildCurrencyWitnessBody({
+      handle: 'lightit-beginner-set',
+      price: '195.00',
+      currency: 'CHF',
+    }),
+  },
+  {
+    name: 'the witness names no currency',
+    witness: buildCurrencyWitnessBody({
+      handle: 'lightit-beginner-set',
+      price: '195.00',
+      currency: null,
+    }),
+  },
+  {
+    name: 'the witness names another product',
+    witness: buildCurrencyWitnessBody({
+      handle: 'spot-light-black',
+      price: '195.00',
+      currency: 'EUR',
+    }),
+  },
+  {
+    name: 'the two amounts of the Beginner Set differ',
+    witness: buildCurrencyWitnessBody({
+      handle: 'lightit-beginner-set',
+      price: '189.00',
+      currency: 'EUR',
+    }),
+  },
+  { name: 'the witness is not an object', witness: null },
+];
+
+const unreadablePrices: unknown[] = [
+  '49.9',
+  '49.900',
+  '49',
+  '49,90',
+  '-49.90',
+  '049.90',
+  ' 49.90',
+  '0.00',
+  '10000.01',
+  '1e3.00',
+  49.9,
+];
+
+const unreadableCatalogues: { name: string; catalogue: unknown }[] = [
+  {
+    name: 'the catalogue lacks the Beginner Set it is held by',
+    catalogue: buildCatalogueBody([
+      buildCatalogueProduct('spot-light-black', ['49.90']),
+    ]),
+  },
+  { name: 'the catalogue is the text "products"', catalogue: 'products' },
+  { name: 'the catalogue is null', catalogue: null },
+  {
+    name: 'products is not an array',
+    catalogue: { products: { 'lightit-beginner-set': '195.00' } },
+  },
+  {
+    name: 'a product of the catalogue has no handle',
+    catalogue: buildCatalogueBody([
+      ...realCatalogueProducts,
+      { variants: [{ price: '9.90' }] },
+    ]),
+  },
+  {
+    name: 'a product of the union has no variants',
+    catalogue: buildCatalogueBody([
+      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      buildCatalogueProduct('spot-light-black', []),
+    ]),
+  },
+  {
+    name: 'a variant has no price',
+    catalogue: buildCatalogueBody([
+      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      { handle: 'spot-light-black', variants: [{ title: 'Schwarz' }] },
+    ]),
+  },
+  ...unreadablePrices.map((price) => {
+    return {
+      name: `one price is ${JSON.stringify(price)}`,
+      catalogue: buildCatalogueBody([
+        buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+        buildCatalogueProduct('spot-light-black', [price]),
+      ]),
+    };
+  }),
+];
+
 describe('parseShopPrices', () => {
   it('reads the eight prices of the shop from the real pair of answers', () => {
-    expect(parseWithEuroWitness(shopCatalogue)).toEqual({
+    expect(parseWithEuroWitness(realCatalogueBody)).toEqual({
       'lightit-beginner-set': 19500,
       'einbaunetzteil-60w': 4990,
       'deckennetzteil-weiss-25w': 3490,
@@ -73,59 +128,21 @@ describe('parseShopPrices', () => {
     });
   });
 
-  it('yields nothing when the witness names another currency', () => {
-    const francWitness = buildWitness({
-      handle: 'lightit-beginner-set',
-      price: '195.00',
-      currency: 'CHF',
-    });
-
+  it.each(unreadableWitnesses)('yields nothing when $name', (entry) => {
     expect(
       parseShopPrices({
-        catalogue: shopCatalogue,
-        currencyWitness: francWitness,
+        catalogue: realCatalogueBody,
+        currencyWitness: entry.witness,
       }),
     ).toBeNull();
   });
 
-  it('yields nothing when the witness names no currency', () => {
-    const witness = buildWitness({
-      handle: 'lightit-beginner-set',
-      price: '195.00',
-      currency: null,
-    });
-
-    expect(
-      parseShopPrices({ catalogue: shopCatalogue, currencyWitness: witness }),
-    ).toBeNull();
-  });
-
-  it('yields nothing when the witness names another product', () => {
-    const witness = buildWitness({
-      handle: 'spot-light-black',
-      price: '195.00',
-      currency: 'EUR',
-    });
-
-    expect(
-      parseShopPrices({ catalogue: shopCatalogue, currencyWitness: witness }),
-    ).toBeNull();
-  });
-
-  it('yields nothing when the two amounts of the Beginner Set differ', () => {
-    const witness = buildWitness({
-      handle: 'lightit-beginner-set',
-      price: '189.00',
-      currency: 'EUR',
-    });
-
-    expect(
-      parseShopPrices({ catalogue: shopCatalogue, currencyWitness: witness }),
-    ).toBeNull();
+  it.each(unreadableCatalogues)('yields nothing when $name', (entry) => {
+    expect(parseWithEuroWitness(entry.catalogue)).toBeNull();
   });
 
   it('yields the other prices when the catalogue lacks one product', () => {
-    const catalogue = buildCatalogue([
+    const catalogue = buildCatalogueBody([
       buildCatalogueProduct('lightit-beginner-set', ['195.00']),
       buildCatalogueProduct('spot-light-black', ['49.90']),
     ]);
@@ -136,16 +153,8 @@ describe('parseShopPrices', () => {
     });
   });
 
-  it('yields nothing when the catalogue lacks the Beginner Set it is held by', () => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('spot-light-black', ['49.90']),
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
   it('ignores a product outside the union, whatever its variants hold', () => {
-    const catalogue = buildCatalogue([
+    const catalogue = buildCatalogueBody([
       buildCatalogueProduct('lightit-beginner-set', ['195.00']),
       { handle: 'gutschein', variants: 'none' },
     ]);
@@ -155,17 +164,8 @@ describe('parseShopPrices', () => {
     });
   });
 
-  it('yields nothing for all products when one price is malformed', () => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-      buildCatalogueProduct('spot-light-black', ['49.9']),
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
   it('leaves out a product whose variants differ in price, and keeps the others', () => {
-    const catalogue = buildCatalogue([
+    const catalogue = buildCatalogueBody([
       buildCatalogueProduct('lightit-beginner-set', ['195.00']),
       buildCatalogueProduct('spot-light-black', ['49.90', '54.90']),
       buildCatalogueProduct('spot-light-white', ['49.90', '49.90']),
@@ -177,81 +177,8 @@ describe('parseShopPrices', () => {
     });
   });
 
-  it('yields nothing when the catalogue is not an object', () => {
-    expect(parseWithEuroWitness('products')).toBeNull();
-    expect(parseWithEuroWitness(null)).toBeNull();
-  });
-
-  it('yields nothing when the witness is not an object', () => {
-    expect(
-      parseShopPrices({ catalogue: shopCatalogue, currencyWitness: null }),
-    ).toBeNull();
-  });
-
-  it('yields nothing when products is not an array', () => {
-    expect(
-      parseWithEuroWitness({ products: { 'lightit-beginner-set': '195.00' } }),
-    ).toBeNull();
-  });
-
-  it('yields nothing when a product of the catalogue has no handle', () => {
-    const catalogue = buildCatalogue([
-      ...shopCatalogueProducts,
-      { variants: [{ price: '9.90' }] },
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
-  it('yields nothing when a product of the union has no variants', () => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-      buildCatalogueProduct('spot-light-black', []),
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
-  it('yields nothing when a variant has no price', () => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-      { handle: 'spot-light-black', variants: [{ title: 'Schwarz' }] },
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
-  it('yields nothing when a price is a number', () => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-      buildCatalogueProduct('spot-light-black', [49.9]),
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
-  it.each([
-    '49.9',
-    '49.900',
-    '49',
-    '49,90',
-    '-49.90',
-    '049.90',
-    ' 49.90',
-    '0.00',
-    '10000.01',
-    '1e3.00',
-  ])('yields nothing for the price text %j', (price) => {
-    const catalogue = buildCatalogue([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
-      buildCatalogueProduct('spot-light-black', [price]),
-    ]);
-
-    expect(parseWithEuroWitness(catalogue)).toBeNull();
-  });
-
   it('parses an amount into integer cents without a float', () => {
-    const catalogue = buildCatalogue([
+    const catalogue = buildCatalogueBody([
       buildCatalogueProduct('lightit-beginner-set', ['195.00']),
       buildCatalogueProduct('spot-light-black', ['49.90']),
       buildCatalogueProduct('spot-light-white', ['0.10']),

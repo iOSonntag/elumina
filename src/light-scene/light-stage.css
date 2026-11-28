@@ -48,10 +48,9 @@
   initial-value: 0;
 }
 
-/* A caller may run the stage past its column by --light-stage-bleed on each side, such as to the edges of a phone. */
 .light-stage-frame {
   container-type: inline-size;
-  margin-inline: calc(-1 * var(--light-stage-bleed, 0px));
+  margin-inline: calc(-1 * var(--media-bleed));
 }
 
 /*
@@ -61,14 +60,16 @@
 .light-stage {
   --meter: min(
     100cqi / (var(--stage-rail-length) + 2 * var(--stage-margin)),
-    var(--light-stage-max-block-size, min(86svh, 46rem)) /
+    var(
+        --light-stage-max-block-size,
+        min(86svh, var(--stage-default-max-block-size))
+      ) /
       (var(--stage-ceiling) + var(--stage-wall-height))
   );
   --stage-rail-left: calc(50cqi - var(--stage-rail-length) * var(--meter) / 2);
   --stage-rail-top: calc(var(--stage-ceiling) * var(--meter));
   /* The eye's exposure for the scene: the pool strength at which a core shows the wall's own white. */
   --stage-light-exposure: 3.6;
-  --stage-frame: var(--rail-body);
 
   position: relative;
   isolation: isolate;
@@ -123,7 +124,7 @@
   );
   inline-size: calc(var(--artwork-width) * var(--meter));
   block-size: calc(var(--artwork-height) * var(--meter));
-  border: calc(0.018 * var(--meter)) solid var(--stage-frame);
+  border: calc(0.018 * var(--meter)) solid var(--rail-body);
 
   /* The frame stands off the wall, so the light from above casts a short shadow under it. */
   box-shadow: 0 calc(0.014 * var(--meter)) calc(0.03 * var(--meter))
@@ -131,7 +132,6 @@
 }
 
 .light-stage-artwork-image {
-  display: block;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
@@ -268,10 +268,13 @@
   );
 }
 
-/* The maker's spot from the front: a magnetic foot on the rail, a joint, a cylinder aimed down. */
+/*
+ * The maker's spot from the front: a magnetic foot on the rail, a joint, a cylinder aimed down.
+ * It stands above every aim, so a press on a head takes the spot even where an aim reaches over it.
+ */
 .light-stage-spot-body {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   inset-inline-start: var(--spot-x);
   inset-block-start: calc(var(--stage-rail-top) + var(--rail-thickness) / 2);
   display: flex;
@@ -333,11 +336,11 @@
 /* Where the beam's core falls: the handle and the focus of the light, drawn by the scene. */
 .light-stage-aim {
   position: absolute;
-  z-index: 6;
+  z-index: 5;
   inset-inline-start: var(--spot-x);
   inset-block-start: var(--pool-y);
-  inline-size: max(44px, var(--pool-across) * 1.3);
-  block-size: max(44px, var(--pool-along) * 1.3);
+  inline-size: max(var(--target-size), var(--pool-across) * 1.3);
+  block-size: max(var(--target-size), var(--pool-along) * 1.3);
   border-radius: 50%;
   translate: -50% -50%;
 }

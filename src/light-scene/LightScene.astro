@@ -4,7 +4,7 @@ import ObjectLabel from '@/design/ObjectLabel.astro';
 import type { LightSceneDefinition } from './definition';
 
 import LightStage from './LightStage.astro';
-import { getSpotPlacementLimits } from './model';
+import { buildSpotPlacementLimits } from './model';
 import { stageGeometry } from './stage';
 import { findSceneTravel } from './validate-spots';
 
@@ -12,7 +12,7 @@ type Props = {
   definition: LightSceneDefinition;
 };
 
-const limits = getSpotPlacementLimits(stageGeometry);
+const limits = buildSpotPlacementLimits(stageGeometry);
 const travel = findSceneTravel(Astro.props.definition);
 const sceneStyle =
   travel === null
@@ -30,47 +30,36 @@ const sceneStyle =
   <figure class="scene">
     <LightStage definition={Astro.props.definition} />
     <div class="controls">
-      {Astro.props.definition.spots.map((spot) => (
-        <>
-          <label>
-            {spot.controlNames.position}
-            <input
-              type="range"
-              data-spot-name={spot.name}
-              data-axis="position"
-              min={limits.positionMeters.minimum}
-              max={limits.positionMeters.maximum}
-              step={stageGeometry.stepMeters}
-              value={spot.placement.positionMeters}
-              disabled
-            />
-          </label>
-          <label>
-            {spot.controlNames.drop}
-            <input
-              type="range"
-              data-spot-name={spot.name}
-              data-axis="drop"
-              min={limits.dropMeters.minimum}
-              max={limits.dropMeters.maximum}
-              step={stageGeometry.stepMeters}
-              value={spot.placement.dropMeters}
-              disabled
-            />
-          </label>
-        </>
+      {Astro.props.definition.spots.flatMap((spot) =>
+        (['position', 'drop'] as const).map((axis) => {
+          const placementKey = `${axis}Meters` as const;
+
+          return (
+            <label>
+              {spot.controlNames[axis]}
+              <input
+                type="range"
+                data-spot-name={spot.name}
+                data-axis={axis}
+                min={limits[placementKey].minimum}
+                max={limits[placementKey].maximum}
+                step={stageGeometry.stepMeters}
+                value={spot.placement[placementKey]}
+                disabled
+              />
+            </label>
+          );
+        }),
+      )}
+    </div>
+    <div class="labels">
+      {Astro.props.definition.artworks.map((artwork) => (
+        <ObjectLabel
+          title={artwork.credit.title}
+          lines={artwork.credit.lines}
+        />
       ))}
     </div>
-    {Astro.props.definition.artworks.length > 0 && (
-      <div class="labels">
-        {Astro.props.definition.artworks.map((artwork) => (
-          <ObjectLabel
-            title={artwork.credit.title}
-            lines={artwork.credit.lines}
-          />
-        ))}
-      </div>
-    )}
     <figcaption class="caption">{Astro.props.definition.caption}</figcaption>
   </figure>
 </light-scene>
@@ -91,7 +80,6 @@ const sceneStyle =
   .scene {
     display: grid;
     gap: var(--space-5);
-    margin: 0;
   }
 
   /* The share of its travel a spot still has before it: 1 at its start, 0 at its place. */
@@ -158,8 +146,8 @@ const sceneStyle =
     position: absolute;
     inset-inline-start: 50%;
     inset-block-start: 50%;
-    inline-size: max(44px, 100%);
-    block-size: max(44px, 100%);
+    inline-size: max(var(--target-size), 100%);
+    block-size: max(var(--target-size), 100%);
     translate: -50% -50%;
   }
 
@@ -185,14 +173,14 @@ const sceneStyle =
 
   .labels {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(var(--label-width-minimum), 1fr)
+    );
     gap: var(--space-5) var(--space-6);
   }
 
   .caption {
     max-inline-size: var(--measure);
-    font-size: var(--text-label);
-    line-height: var(--leading-label);
-    color: var(--ink-muted);
   }
 </style>

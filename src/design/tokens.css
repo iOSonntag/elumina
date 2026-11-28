@@ -34,8 +34,12 @@
     --leading-heading: 1.08;
     --leading-text: 1.55;
     --leading-label: 1.4;
+    --leading-tight: 1;
 
-    --space-1: 0.25rem;
+    --tracking-display: -0.02em;
+    --tracking-heading: -0.01em;
+    --tracking-wordmark: 0.02em;
+
     --space-2: 0.5rem;
     --space-3: 0.75rem;
     --space-4: 1rem;
@@ -45,14 +49,26 @@
     --space-8: 4rem;
     --space-9: 6rem;
     --space-10: 8rem;
-    --space-11: 12rem;
     --space-section: clamp(6rem, 3.5rem + 11vw, 14rem);
 
     --gutter: clamp(1.25rem, 0.25rem + 4.4vw, 4rem);
     --content-width: 84rem;
     --measure: 34rem;
+    --measure-wide: 48rem;
+    --columns-text-media: minmax(0, 5fr) minmax(0, 7fr);
+    /* Media runs to the edges of the screen where a block stacks, and stays in its column beside the text. */
+    --media-bleed: var(--gutter);
+    --portrait-media-width: 18rem;
+    --label-width-minimum: 13rem;
 
     --rail-thickness: 0.375rem;
+    --rule-width: 1px;
+
+    /* The smallest side of a control a finger presses. */
+    --target-size: 2.75rem;
+
+    --underline-thickness: 1px;
+    --underline-offset: 0.3em;
 
     --focus-width: 2px;
     --focus-offset: 3px;
@@ -72,6 +88,12 @@
   @media (min-width: 48rem) {
     :root {
       --stretch-display: 112%;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :root {
+      --media-bleed: 0px;
     }
   }
 

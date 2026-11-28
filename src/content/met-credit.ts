@@ -1,4 +1,4 @@
-import type { ArtworkCredit } from '@/light-scene/definition';
+import type { ObjectLabelText } from '@/design/object-label';
 
 const MUSEUM_NAME = 'The Metropolitan Museum of Art, New York';
 const PUBLIC_DOMAIN_NOTE = 'Gemeinfrei';
@@ -10,7 +10,7 @@ export const buildMetCredit = (params: {
   year: string;
   material: string;
   creditLine: string;
-}): ArtworkCredit => {
+}): ObjectLabelText => {
   return {
     title: params.artist,
     lines: [

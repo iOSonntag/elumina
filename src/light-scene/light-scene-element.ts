@@ -1,9 +1,11 @@
 import type { SpotPlacement } from './model';
 
-import { buildSpotStyle, clampSpotPlacement } from './model';
+import {
+  buildSpotStyle,
+  clampSpotPlacement,
+  clampSpotPlacementBeyond,
+} from './model';
 import { stageGeometry } from './stage';
-
-type LightSceneState = 'travelling' | 'held';
 
 type SpotControlAxis = 'position' | 'drop';
 
@@ -25,7 +27,15 @@ type SpotDrag = {
 
 const HANDLE_SELECTOR = '.light-stage-spot-body, .light-stage-aim';
 
-const findRangeInput = (params: {
+// The drop grows down the wall, so the arrow down and the page down aim the light lower.
+const dropStepCountsByKey = new Map<string, number>([
+  ['ArrowDown', 1],
+  ['ArrowUp', -1],
+  ['PageDown', 10],
+  ['PageUp', -10],
+]);
+
+const getRangeInput = (params: {
   root: HTMLElement;
   spotName: string;
   axis: SpotControlAxis;
@@ -75,7 +85,7 @@ export class LightSceneElement extends HTMLElement {
     this.addEventListener('pointerup', this.#endDrag);
     this.addEventListener('pointercancel', this.#endDrag);
     this.addEventListener('input', this.#commitInputs);
-    this.addEventListener('keydown', this.#stepDropByVerticalArrow);
+    this.addEventListener('keydown', this.#stepDropByKey);
     this.addEventListener('focusin', this.#showFocusInPicture);
     this.addEventListener('focusout', this.#hideFocusInPicture);
   }
@@ -87,12 +97,12 @@ export class LightSceneElement extends HTMLElement {
 
         return {
           spot: spot,
-          positionInput: findRangeInput({
+          positionInput: getRangeInput({
             root: this,
             spotName: spotName,
             axis: 'position',
           }),
-          dropInput: findRangeInput({
+          dropInput: getRangeInput({
             root: this,
             spotName: spotName,
             axis: 'drop',
@@ -100,10 +110,6 @@ export class LightSceneElement extends HTMLElement {
         };
       },
     );
-  }
-
-  #setState(state: LightSceneState): void {
-    this.dataset.state = state;
   }
 
   #findControlOfInput(target: EventTarget | null): SpotControl | null {
@@ -122,15 +128,19 @@ export class LightSceneElement extends HTMLElement {
     };
   }
 
+  #readOtherPositionsMeters(control: SpotControl): number[] {
+    return this.#controls
+      .filter((otherControl) => otherControl !== control)
+      .map((otherControl) => otherControl.positionInput.valueAsNumber);
+  }
+
   #clampAmongOthers(
     control: SpotControl,
     placement: SpotPlacement,
   ): SpotPlacement {
     return clampSpotPlacement({
       placement: placement,
-      occupiedPositionsMeters: this.#controls
-        .filter((otherControl) => otherControl !== control)
-        .map((otherControl) => otherControl.positionInput.valueAsNumber),
+      occupiedPositionsMeters: this.#readOtherPositionsMeters(control),
       geometry: stageGeometry,
     });
   }
@@ -155,50 +165,6 @@ export class LightSceneElement extends HTMLElement {
     )) {
       control.spot.style.setProperty(name, value);
     }
-  }
-
-  // A key that steps a spot into its neighbour lifts it over: the place walks on to the first free one beyond.
-  #clampKeyboardPlacement(
-    control: SpotControl,
-    requested: SpotPlacement,
-  ): SpotPlacement {
-    const committedPositionMeters = readSpotPositionMeters(control.spot);
-    const direction = Math.sign(
-      requested.positionMeters - committedPositionMeters,
-    );
-    const isMovedInDirection = (placement: SpotPlacement): boolean => {
-      return (
-        Math.sign(placement.positionMeters - committedPositionMeters) ===
-        direction
-      );
-    };
-    const placement = this.#clampAmongOthers(control, requested);
-
-    if (direction === 0 || isMovedInDirection(placement)) {
-      return placement;
-    }
-
-    const stepMeters = Number(control.positionInput.step);
-    const limitMeters = Number(
-      direction > 0 ? control.positionInput.max : control.positionInput.min,
-    );
-
-    for (
-      let targetMeters = requested.positionMeters + direction * stepMeters;
-      direction * (limitMeters - targetMeters) >= 0;
-      targetMeters += direction * stepMeters
-    ) {
-      const candidate = this.#clampAmongOthers(control, {
-        positionMeters: targetMeters,
-        dropMeters: requested.dropMeters,
-      });
-
-      if (isMovedInDirection(candidate)) {
-        return candidate;
-      }
-    }
-
-    return placement;
   }
 
   #readPointerOnWall(event: PointerEvent): SpotPlacement {
@@ -241,7 +207,7 @@ export class LightSceneElement extends HTMLElement {
       );
     }
 
-    this.#setState('held');
+    this.dataset.state = 'held';
 
     for (const control of this.#controls) {
       // Reading a computed value settles the style.
@@ -250,6 +216,8 @@ export class LightSceneElement extends HTMLElement {
     }
   };
 
+  // Assistive technology may set a value with no touch, key, or focus before it, so the input ends the
+  // travel too. The request is read first, because the hold writes the travelled place into the inputs.
   #commitInputs = (event: Event): void => {
     const control = this.#findControlOfInput(event.target);
 
@@ -257,35 +225,43 @@ export class LightSceneElement extends HTMLElement {
       return;
     }
 
+    const requested = this.#readPlacement(control);
+
+    this.#holdScene();
+    // A step into a neighbour lifts the spot over it, to the first free place beyond.
     this.#writePlacement(
       control,
-      this.#clampKeyboardPlacement(control, this.#readPlacement(control)),
+      clampSpotPlacementBeyond({
+        placement: requested,
+        fromPositionMeters: readSpotPositionMeters(control.spot),
+        occupiedPositionsMeters: this.#readOtherPositionsMeters(control),
+        geometry: stageGeometry,
+      }),
     );
   };
 
-  // The drop grows down the wall, so the arrow down aims the light lower.
-  #stepDropByVerticalArrow = (event: KeyboardEvent): void => {
+  #stepDropByKey = (event: KeyboardEvent): void => {
     const control = this.#findControlOfInput(event.target);
 
     if (control?.dropInput !== event.target) {
       return;
     }
 
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+    const stepCount = dropStepCountsByKey.get(event.key);
+
+    if (stepCount === undefined) {
       return;
     }
 
     event.preventDefault();
-
-    if (event.key === 'ArrowDown') {
-      control.dropInput.stepUp();
-    } else {
-      control.dropInput.stepDown();
-    }
-
     this.#writePlacement(
       control,
-      this.#clampAmongOthers(control, this.#readPlacement(control)),
+      this.#clampAmongOthers(control, {
+        positionMeters: control.positionInput.valueAsNumber,
+        dropMeters:
+          control.dropInput.valueAsNumber +
+          stepCount * stageGeometry.stepMeters,
+      }),
     );
   };
 

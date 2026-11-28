@@ -1,16 +1,11 @@
+import type { ObjectLabelText } from '@/design/object-label';
 import type { LightStageDefinition } from '@/light-scene/definition';
 import { luminousFlux, warmColourTemperature } from '@/product/facts';
-
-import type { ShopPageLink } from './shop-page-link';
+import { shopPageUrls } from '@/shop/addresses';
 
 type SystemStep = {
   name: string;
   text: string;
-};
-
-type SystemLimit = {
-  title: string;
-  lines: string[];
 };
 
 export const systemStepsHeading = 'Kleben, aufsetzen, einstecken.';
@@ -35,7 +30,7 @@ export const systemSteps: SystemStep[] = [
 
 export const systemLimitsHeading = 'Gut zu wissen';
 
-export const systemLimits: SystemLimit[] = [
+export const systemLimits: ObjectLabelText[] = [
   {
     title: 'Netzanschluss',
     lines: [
@@ -57,9 +52,9 @@ export const systemLimits: SystemLimit[] = [
   },
 ];
 
-export const systemManualLink: ShopPageLink = {
+export const systemManualLink = {
   label: 'Zur Anleitung im Shop',
-  page: 'manual',
+  href: shopPageUrls.manual,
 };
 
 // A picture of the steps beside it, not a control: one spot on a bare wall.

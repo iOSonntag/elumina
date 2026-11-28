@@ -5,11 +5,8 @@ import {
   legalNavigationLabel,
   shopNote,
 } from '@/content/footer';
+import ActionLink from '@/design/ActionLink.astro';
 import Wordmark from '@/design/Wordmark.astro';
-import { buildShopPageUrl } from '@/shop/addresses';
-
-const shopHomeUrl = buildShopPageUrl('home');
-const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
 ---
 
 <footer class="footer">
@@ -19,14 +16,17 @@ const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
       <p class="company">{companyName}</p>
     </div>
     <p class="shop-note">
-      {shopNote.beforeHost} <a href={shopHomeUrl}>{shopHost}</a>
-      {shopNote.afterHost}
+      {shopNote.beforeLink}{' '}
+      <a href={shopNote.link.href}>{shopNote.link.label}</a>
+      {shopNote.afterLink}
     </p>
     <nav aria-label={legalNavigationLabel}>
       <ul class="legal">
         {legalLinks.map((link) => (
           <li>
-            <a href={buildShopPageUrl(link.page)}>{link.label}</a>
+            <ActionLink href={link.href} emphasis="quiet">
+              {link.label}
+            </ActionLink>
           </li>
         ))}
       </ul>
@@ -48,7 +48,7 @@ const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
     max-inline-size: var(--content-width);
     margin-inline: auto;
     padding-block-start: var(--space-6);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--rule-width) solid var(--line);
   }
 
   .company,
@@ -60,18 +60,6 @@ const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
     margin-block-start: var(--space-3);
   }
 
-  a {
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.3em;
-    text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent);
-    transition: text-decoration-color var(--duration-quick) var(--ease-light);
-  }
-
-  a:hover,
-  a:focus-visible {
-    text-decoration-color: var(--ink);
-  }
-
   .shop-note a {
     color: var(--ink);
   }
@@ -80,12 +68,6 @@ const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--space-4);
-  }
-
-  .legal a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
   }
 
   @media (min-width: 64rem) {

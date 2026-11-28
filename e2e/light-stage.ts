@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-const RAIL_LENGTH_METERS = 1.5;
+import { stageGeometry } from '../src/light-scene/stage';
+
+export type SpotInputAxis = 'position' | 'drop';
 
 type SpotOnWall = {
   bodyPositionMeters: number;
@@ -11,17 +13,21 @@ type SpotOnWall = {
   pixelsPerMeter: number;
 };
 
+export const findLightScene = (page: Page, sectionId: string): Locator => {
+  return page.locator(`#${sectionId} light-scene`);
+};
+
 export const findSpot = (scene: Locator, spotName: string): Locator => {
   return scene.locator(`.light-stage-spot[data-spot-name="${spotName}"]`);
 };
 
-export const findSpotInput = (
-  scene: Locator,
-  spotName: string,
-  axis: 'position' | 'drop',
-): Locator => {
-  return scene.locator(
-    `input[type=range][data-spot-name="${spotName}"][data-axis="${axis}"]`,
+export const findSpotInput = (params: {
+  scene: Locator;
+  spotName: string;
+  axis: SpotInputAxis;
+}): Locator => {
+  return params.scene.locator(
+    `input[type=range][data-spot-name="${params.spotName}"][data-axis="${params.axis}"]`,
   );
 };
 
@@ -75,36 +81,9 @@ export const readSpotOnWall = async (
     },
     {
       railElement: await rail.elementHandle(),
-      railLengthMeters: RAIL_LENGTH_METERS,
+      railLengthMeters: stageGeometry.railLengthMeters,
     },
   );
-};
-
-export const scrollToY = async (page: Page, scrollY: number): Promise<void> => {
-  await page.evaluate(async (y) => {
-    window.scrollTo({ top: y, behavior: 'instant' });
-    // An observer of intersections sees the new place only once a frame is rendered there.
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }, scrollY);
-};
-
-// Cover progress 0 is the top of the element at the bottom of the viewport, 1 its bottom at the top.
-// It waits for no frame, because a page without JavaScript renders none to a script of the spec.
-export const scrollToCoverProgress = async (
-  element: Locator,
-  progress: number,
-): Promise<void> => {
-  await element.evaluate((target, coverProgress) => {
-    const box = target.getBoundingClientRect();
-    const elementTop = box.top + window.scrollY;
-    const coverStart = elementTop - window.innerHeight;
-    const coverLength = window.innerHeight + box.height;
-    window.scrollTo({
-      top: coverStart + coverLength * coverProgress,
-      behavior: 'instant',
-    });
-  }, progress);
 };
 
 export const dragByPixels = async (params: {

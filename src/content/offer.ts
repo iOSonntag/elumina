@@ -2,8 +2,12 @@ import type { ImageMetadata } from 'astro';
 
 import beginnerSetPhoto from '@/assets/photos/beginner-set.jpg';
 import {
+  builtInSupplyDimming,
+  builtInSupplyPower,
+  ceilingSupplyDimming,
   colourRendering,
   formatFigureWithUnit,
+  plugInSupplyPower,
   warmColourTemperature,
 } from '@/product/facts';
 import type { ShopProductHandle } from '@/shop/addresses';
@@ -48,7 +52,7 @@ export const beginnerSet = {
   lines: [
     `3 schwarze Spots, ${warmColourTemperature.text}`,
     `${formatFigureWithUnit('1,5', 'm')} schwarze Schiene`,
-    `Schwarzes Steckdosennetzteil, ${formatFigureWithUnit('15', 'W')}, mit Einspeisung`,
+    `Schwarzes Steckdosennetzteil, ${plugInSupplyPower.text}, mit Einspeisung`,
   ],
   actionLabel: 'Beginner Set im Shop',
   photo: {
@@ -101,7 +105,7 @@ export const offerPartGroups: OfferPartGroup[] = [
     parts: [
       {
         handle: 'steckdosennetzteil-schwarz-15w',
-        name: `Steckdosennetzteil schwarz ${formatFigureWithUnit('15', 'W')}`,
+        name: `Steckdosennetzteil schwarz ${plugInSupplyPower.text}`,
         lines: [
           `Für die Steckdose, mit ${formatFigureWithUnit('3', 'm')} Kabel und internationalen Adaptern`,
           'Für bis zu 10 Leuchten',
@@ -112,17 +116,17 @@ export const offerPartGroups: OfferPartGroup[] = [
         name: `Deckennetzteil weiß ${formatFigureWithUnit('25', 'W')}`,
         lines: [
           'Für einen vorhandenen Netzanschluss an der Decke',
-          'Für bis zu 16 Leuchten, nicht dimmbar',
+          `Für bis zu 16 Leuchten, ${ceilingSupplyDimming.text}`,
           ELECTRICIAN_LINE,
         ],
       },
       {
         handle: 'einbaunetzteil-60w',
-        name: `Einbaunetzteil ${formatFigureWithUnit('60', 'W')}, ${formatFigureWithUnit('0–10', 'V')} dimmbar (ohne Dimmer)`,
+        name: `Einbaunetzteil ${builtInSupplyPower.text}, ${builtInSupplyDimming.text} dimmbar (ohne Dimmer)`,
         lines: [
           'Für Einbauten in Möbel und Ausbau',
           'Für bis zu 40 Leuchten',
-          'Dimmbar mit einem externen 0–10-V-Dimmer, der nicht im Lieferumfang ist',
+          `Dimmbar mit einem externen ${builtInSupplyDimming.compoundPrefix}-Dimmer, der nicht im Lieferumfang ist`,
           ELECTRICIAN_LINE,
         ],
       },

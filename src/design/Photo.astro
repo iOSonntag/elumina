@@ -5,14 +5,17 @@ import { Picture } from 'astro:assets';
 type Props = {
   src: ImageMetadata;
   alt: string;
-  // The rendered widths the layout gives the photo, matched by `widths`.
+  // The rendered widths the layout gives the photo, from which the browser picks a step of the ladder.
   sizes: string;
-  widths: number[];
   caption?: string;
   // The one photo of the first screen loads at once; every other one waits until it nears the view.
   isPriority?: boolean;
 };
 
+const widthLadderPixels = [480, 720, 960, 1280, 1600, 2048];
+const srcsetWidthsPixels = widthLadderPixels.filter(
+  (widthPixels) => widthPixels <= Astro.props.src.width,
+);
 const aspectRatio = `${String(Astro.props.src.width)} / ${String(Astro.props.src.height)}`;
 ---
 
@@ -21,7 +24,7 @@ const aspectRatio = `${String(Astro.props.src.width)} / ${String(Astro.props.src
     src={Astro.props.src}
     alt={Astro.props.alt}
     formats={['avif', 'webp']}
-    widths={Astro.props.widths}
+    widths={srcsetWidthsPixels}
     sizes={Astro.props.sizes}
     priority={Astro.props.isPriority === true}
     style={`--photo-aspect-ratio: ${aspectRatio}`}
@@ -34,14 +37,10 @@ const aspectRatio = `${String(Astro.props.src.width)} / ${String(Astro.props.src
 <style>
   .photo :global(img) {
     inline-size: 100%;
-    block-size: auto;
     aspect-ratio: var(--photo-aspect-ratio);
   }
 
   figcaption {
     margin-block-start: var(--space-3);
-    font-size: var(--text-label);
-    line-height: var(--leading-label);
-    color: var(--ink-muted);
   }
 </style>

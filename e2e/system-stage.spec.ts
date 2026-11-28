@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { scrollToCoverProgress } from './light-stage';
+import { sectionIds } from '../src/content/anchors';
+import { scrollToCoverProgress } from './scrolling';
 import { expect, test } from './test';
 
 const presenceProperties = ['--rail-laid', '--spot-seated', '--light-on'];
@@ -29,8 +30,8 @@ test('where the engine supports animation-timeline the system stage assembles by
     !(await supportsScrollTimelines(page)),
     'this engine lacks animation-timeline, so the stage does not assemble by scroll',
   );
-  const assembly = page.locator('#system .assembly');
-  const stage = page.locator('#system .stage');
+  const assembly = page.locator(`#${sectionIds.systemSteps} .assembly`);
+  const stage = page.locator(`#${sectionIds.systemSteps} .stage`);
 
   await scrollToCoverProgress(assembly, 0.5);
   await expect
@@ -49,11 +50,11 @@ test('where the engine lacks animation-timeline the system stage stands assemble
     await supportsScrollTimelines(page),
     'this engine supports animation-timeline, so the stage assembles by scroll instead',
   );
-  const assembly = page.locator('#system .assembly');
+  const assembly = page.locator(`#${sectionIds.systemSteps} .assembly`);
 
   await scrollToCoverProgress(assembly, 0.5);
 
-  expect(await readPresences(page.locator('#system .stage'))).toEqual([
-    1, 1, 1,
-  ]);
+  expect(
+    await readPresences(page.locator(`#${sectionIds.systemSteps} .stage`)),
+  ).toEqual([1, 1, 1]);
 });

@@ -2,14 +2,11 @@ import { expect, test as base } from '@playwright/test';
 import type { Request, Route } from '@playwright/test';
 
 import {
-  BEGINNER_SET_HANDLE,
   CATALOGUE_DATA_URL,
-  buildProductDataUrl,
+  CURRENCY_WITNESS_DATA_URL,
 } from '../src/shop/addresses';
 import { realShopAnswers } from './shop-answers';
 import type { ShopAnswer, ShopAnswers } from './shop-answers';
-
-export const CURRENCY_WITNESS_URL = buildProductDataUrl(BEGINNER_SET_HANDLE);
 
 export const fulfillShopAnswer = async (
   route: Route,
@@ -60,7 +57,7 @@ export const test = base.extend<ShopFixtures>({
         shopRequests.push(route.request());
         await fulfillShopAnswer(route, shopAnswers.catalogue);
       });
-      await context.route(CURRENCY_WITNESS_URL, async (route) => {
+      await context.route(CURRENCY_WITNESS_DATA_URL, async (route) => {
         shopRequests.push(route.request());
         await fulfillShopAnswer(route, shopAnswers.currencyWitness);
       });

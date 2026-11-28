@@ -1,7 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-import { findSpotInput } from './light-stage';
+import { sectionIds } from '../src/content/anchors';
+import { findLightScene, findSpotInput } from './light-stage';
 import { expect, test } from './test';
 
 const readAccessibilityViolations = async (page: Page): Promise<string[]> => {
@@ -20,8 +21,12 @@ test('an accessibility scan of the whole page reports no violation at rest, with
 
   expect(await readAccessibilityViolations(page), 'at rest').toEqual([]);
 
-  const gallery = page.locator('#lichtszene light-scene');
-  const positionInput = findSpotInput(gallery, 'Galerie', 'position');
+  const gallery = findLightScene(page, sectionIds.galleryScene);
+  const positionInput = findSpotInput({
+    scene: gallery,
+    spotName: 'Galerie',
+    axis: 'position',
+  });
   await positionInput.focus();
   await positionInput.press('ArrowRight');
   await expect(gallery).toHaveAttribute('data-state', 'held');
@@ -30,7 +35,7 @@ test('an accessibility scan of the whole page reports no violation at rest, with
     [],
   );
 
-  const question = page.locator('#fragen details').first();
+  const question = page.locator(`#${sectionIds.questions} details`).first();
   await question.locator('summary').click();
   await expect(question).toHaveAttribute('open', '');
 

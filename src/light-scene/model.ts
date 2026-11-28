@@ -11,9 +11,18 @@ type LightPool = {
   strength: number;
 };
 
+type PlacementRange = StageGeometry['dropRangeMeters'];
+
 type SpotPlacementLimits = {
-  positionMeters: { minimum: number; maximum: number };
-  dropMeters: { minimum: number; maximum: number };
+  positionMeters: PlacementRange;
+  dropMeters: PlacementRange;
+};
+
+type FreePositionSteps = {
+  stepsPerMeter: number;
+  targetStep: number;
+  freeSteps: number[];
+  dropStep: number;
 };
 
 type SpotStyle = Record<
@@ -40,7 +49,7 @@ const formatStyleNumber = (value: number): string => {
 };
 
 // A spot sits with its whole foot on the rail, so its middle keeps half a width from either end.
-export const getSpotPlacementLimits = (
+export const buildSpotPlacementLimits = (
   geometry: StageGeometry,
 ): SpotPlacementLimits => {
   return {
@@ -48,41 +57,70 @@ export const getSpotPlacementLimits = (
       minimum: geometry.spotWidthMeters / 2,
       maximum: geometry.railLengthMeters - geometry.spotWidthMeters / 2,
     },
-    dropMeters: {
-      minimum: geometry.dropRangeMeters.minimum,
-      maximum: geometry.dropRangeMeters.maximum,
-    },
+    dropMeters: geometry.dropRangeMeters,
   };
 };
 
-const findNearestFreeStep = (params: {
-  targetStep: number;
-  occupiedSteps: number[];
-  widthSteps: number;
-  minimumStep: number;
-  maximumStep: number;
-}): number => {
+// A free place is the request itself or a place touching an occupied one, on the rail and a width from every other.
+const listFreePositionSteps = (params: {
+  placement: SpotPlacement;
+  occupiedPositionsMeters: number[];
+  geometry: StageGeometry;
+}): FreePositionSteps => {
+  const limits = buildSpotPlacementLimits(params.geometry);
+  const stepsPerMeter = Math.round(1 / params.geometry.stepMeters);
+  const toSteps = (meters: number): number => {
+    return Math.round(meters * stepsPerMeter);
+  };
+  const minimumStep = toSteps(limits.positionMeters.minimum);
+  const maximumStep = toSteps(limits.positionMeters.maximum);
+  const targetStep = clampNumber(
+    toSteps(params.placement.positionMeters),
+    minimumStep,
+    maximumStep,
+  );
+  const occupiedSteps = params.occupiedPositionsMeters.map(toSteps);
+  const widthSteps = toSteps(params.geometry.spotWidthMeters);
   const isFree = (step: number): boolean => {
     return (
-      step >= params.minimumStep &&
-      step <= params.maximumStep &&
-      params.occupiedSteps.every(
-        (occupiedStep) => Math.abs(step - occupiedStep) >= params.widthSteps,
+      step >= minimumStep &&
+      step <= maximumStep &&
+      occupiedSteps.every(
+        (occupiedStep) => Math.abs(step - occupiedStep) >= widthSteps,
       )
     );
   };
-  const candidateSteps = [
-    params.targetStep,
-    ...params.occupiedSteps.flatMap((occupiedStep) => [
-      occupiedStep - params.widthSteps,
-      occupiedStep + params.widthSteps,
-    ]),
-  ].filter(isFree);
 
-  // A full rail leaves no free place; the spot then stays where the hand holds it.
-  return candidateSteps.reduce((nearestStep, step) => {
-    const distance = Math.abs(step - params.targetStep);
-    const nearestDistance = Math.abs(nearestStep - params.targetStep);
+  return {
+    stepsPerMeter: stepsPerMeter,
+    targetStep: targetStep,
+    freeSteps: [
+      targetStep,
+      ...occupiedSteps.flatMap((occupiedStep) => [
+        occupiedStep - widthSteps,
+        occupiedStep + widthSteps,
+      ]),
+    ].filter(isFree),
+    dropStep: clampNumber(
+      toSteps(params.placement.dropMeters),
+      toSteps(limits.dropMeters.minimum),
+      toSteps(limits.dropMeters.maximum),
+    ),
+  };
+};
+
+// Of two steps at one distance the lower wins, so a tie rests on the same side every time.
+const findNearestStep = (
+  targetStep: number,
+  steps: number[],
+): number | null => {
+  return steps.reduce<number | null>((nearestStep, step) => {
+    if (nearestStep === null) {
+      return step;
+    }
+
+    const distance = Math.abs(step - targetStep);
+    const nearestDistance = Math.abs(nearestStep - targetStep);
 
     if (distance < nearestDistance) {
       return step;
@@ -93,7 +131,17 @@ const findNearestFreeStep = (params: {
     }
 
     return nearestStep;
-  }, candidateSteps[0] ?? params.targetStep);
+  }, null);
+};
+
+const toSpotPlacement = (
+  positionSteps: FreePositionSteps,
+  positionStep: number,
+): SpotPlacement => {
+  return {
+    positionMeters: positionStep / positionSteps.stepsPerMeter,
+    dropMeters: positionSteps.dropStep / positionSteps.stepsPerMeter,
+  };
 };
 
 // Every place is a whole number of steps, so a clamped place is the value its range input shows.
@@ -102,34 +150,40 @@ export const clampSpotPlacement = (params: {
   occupiedPositionsMeters: number[];
   geometry: StageGeometry;
 }): SpotPlacement => {
-  const limits = getSpotPlacementLimits(params.geometry);
-  const stepsPerMeter = Math.round(1 / params.geometry.stepMeters);
-  const toSteps = (meters: number): number => {
-    return Math.round(meters * stepsPerMeter);
-  };
-  const minimumStep = toSteps(limits.positionMeters.minimum);
-  const maximumStep = toSteps(limits.positionMeters.maximum);
-  const positionStep = findNearestFreeStep({
-    targetStep: clampNumber(
-      toSteps(params.placement.positionMeters),
-      minimumStep,
-      maximumStep,
+  const positionSteps = listFreePositionSteps(params);
+
+  // A full rail leaves no free place; the spot then stays where the hand holds it.
+  return toSpotPlacement(
+    positionSteps,
+    findNearestStep(positionSteps.targetStep, positionSteps.freeSteps) ??
+      positionSteps.targetStep,
+  );
+};
+
+// A step into a neighbour lifts the spot over it: it rests at the free place nearest the request beyond where it stood.
+export const clampSpotPlacementBeyond = (params: {
+  placement: SpotPlacement;
+  fromPositionMeters: number;
+  occupiedPositionsMeters: number[];
+  geometry: StageGeometry;
+}): SpotPlacement => {
+  const positionSteps = listFreePositionSteps(params);
+  const fromStep = Math.round(
+    params.fromPositionMeters * positionSteps.stepsPerMeter,
+  );
+  const direction = Math.sign(positionSteps.targetStep - fromStep);
+  const beyondStep = findNearestStep(
+    positionSteps.targetStep,
+    positionSteps.freeSteps.filter(
+      (step) => Math.sign(step - fromStep) === direction,
     ),
-    occupiedSteps: params.occupiedPositionsMeters.map(toSteps),
-    widthSteps: toSteps(params.geometry.spotWidthMeters),
-    minimumStep: minimumStep,
-    maximumStep: maximumStep,
-  });
-  const dropStep = clampNumber(
-    toSteps(params.placement.dropMeters),
-    toSteps(limits.dropMeters.minimum),
-    toSteps(limits.dropMeters.maximum),
   );
 
-  return {
-    positionMeters: positionStep / stepsPerMeter,
-    dropMeters: dropStep / stepsPerMeter,
-  };
+  if (direction === 0 || beyondStep === null) {
+    return clampSpotPlacement(params);
+  }
+
+  return toSpotPlacement(positionSteps, beyondStep);
 };
 
 export const projectLightPool = (

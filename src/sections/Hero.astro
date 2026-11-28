@@ -30,7 +30,6 @@ import Section from '@/design/Section.astro';
       <Photo
         src={heroPhoto.src}
         alt={heroPhoto.alt}
-        widths={[480, 720, 960, 1280, 1600, 2048]}
         sizes="(min-width: 64rem) min(58vw, 49rem), 100vw"
         isPriority
       />
@@ -60,7 +59,6 @@ import Section from '@/design/Section.astro';
     grid-area: lead;
     margin-block-start: var(--space-6);
     font-size: var(--text-lead);
-    line-height: var(--leading-text);
   }
 
   .actions {
@@ -102,7 +100,7 @@ import Section from '@/design/Section.astro';
     );
 
     grid-area: light;
-    margin-inline: calc(-1 * var(--gutter));
+    margin-inline: calc(-1 * var(--media-bleed));
     /* On a phone the photo runs from edge to edge of the screen, so only its top and bottom fall off. */
     mask-image: var(--falloff-vertical);
     animation: hero-dim-up var(--duration-dim) var(--ease-light) both;
@@ -123,7 +121,7 @@ import Section from '@/design/Section.astro';
 
   .facts li {
     padding-block-start: var(--space-3);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--rule-width) solid var(--line);
   }
 
   @media (min-width: 64rem) {
@@ -132,7 +130,7 @@ import Section from '@/design/Section.astro';
         'lead light'
         'actions light'
         'facts light';
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: var(--columns-text-media);
       grid-template-rows: auto auto 1fr;
       column-gap: var(--space-8);
     }
@@ -142,7 +140,6 @@ import Section from '@/design/Section.astro';
     }
 
     .light {
-      margin-inline: 0;
       mask-image: var(--falloff-horizontal), var(--falloff-vertical);
       mask-composite: intersect;
     }

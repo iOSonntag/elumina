@@ -1,5 +1,6 @@
 import type { ImageMetadata } from 'astro';
 
+import type { ObjectLabelText } from '@/design/object-label';
 import type { ColourTemperatureKelvin } from '@/product/facts';
 
 import type { SpotPlacement } from './model';
@@ -10,17 +11,11 @@ export type LightStageSpot = {
   placement: SpotPlacement;
 };
 
-// The museum label of an artwork, in the form ObjectLabel takes.
-export type ArtworkCredit = {
-  title: string;
-  lines: string[];
-};
-
 // The place is the middle of the framed artwork, in the coordinates of a spot placement.
 type LightStageArtwork = {
   image: ImageMetadata;
   alt: string;
-  credit: ArtworkCredit;
+  credit: ObjectLabelText;
   centrePositionMeters: number;
   centreDropMeters: number;
   widthMeters: number;

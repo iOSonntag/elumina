@@ -1,22 +1,16 @@
-import {
-  BEGINNER_SET_HANDLE,
-  buildProductDataUrl,
-  CATALOGUE_DATA_URL,
-} from './addresses';
+import { CATALOGUE_DATA_URL, CURRENCY_WITNESS_DATA_URL } from './addresses';
 import { parseShopPrices } from './price';
 import type { ShopPrices } from './price';
 
 // Past this bound the reader has long reached the offer; its slots keep their text.
 const SHOP_ANSWER_TIMEOUT_MS = 5000;
 
-type ShopAnswer = { body: unknown };
-
 // Never rejects: a status other than 200, a body that is not JSON, a network
-// error, or the timeout is null.
-const fetchShopAnswer = async (
+// error, or the timeout is null, which the parser reads as no answer.
+const fetchShopAnswerBody = async (
   url: string,
   signal: AbortSignal,
-): Promise<ShopAnswer | null> => {
+): Promise<unknown> => {
   try {
     const response = await fetch(url, {
       credentials: 'omit',
@@ -30,26 +24,22 @@ const fetchShopAnswer = async (
 
     const body: unknown = await response.json();
 
-    return { body: body };
+    return body;
   } catch {
     return null;
   }
 };
 
 // Never rejects.
-export const readShopPrices = async (): Promise<ShopPrices | null> => {
+export const fetchShopPrices = async (): Promise<ShopPrices | null> => {
   const signal = AbortSignal.timeout(SHOP_ANSWER_TIMEOUT_MS);
   const [catalogue, currencyWitness] = await Promise.all([
-    fetchShopAnswer(CATALOGUE_DATA_URL, signal),
-    fetchShopAnswer(buildProductDataUrl(BEGINNER_SET_HANDLE), signal),
+    fetchShopAnswerBody(CATALOGUE_DATA_URL, signal),
+    fetchShopAnswerBody(CURRENCY_WITNESS_DATA_URL, signal),
   ]);
 
-  if (catalogue === null || currencyWitness === null) {
-    return null;
-  }
-
   return parseShopPrices({
-    catalogue: catalogue.body,
-    currencyWitness: currencyWitness.body,
+    catalogue: catalogue,
+    currencyWitness: currencyWitness,
   });
 };

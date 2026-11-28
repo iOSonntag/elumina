@@ -14,34 +14,36 @@ type Props = {
   definition: LightStageDefinition;
 };
 
-// The wall above the rail, and the least wall the stage shows beside each end of the rail.
-const CEILING_METERS = 0.1;
-const SIDE_MARGIN_METERS = 0.08;
-// The largest metre the stage draws: its default height cap (light-stage.css) over the wall it shows.
-const MAXIMUM_PIXELS_PER_METER = 368;
-const MINIMUM_WINDOW_METERS =
-  stageGeometry.railLengthMeters + 2 * SIDE_MARGIN_METERS;
+const DEFAULT_MAX_BLOCK_SIZE_REM = 46;
+// The root font size of the browser's default, which the image widths assume.
+const PIXELS_PER_REM = 16;
+
+// The largest metre the stage draws: its default height cap over the wall it shows.
+const maximumPixelsPerMeter =
+  (DEFAULT_MAX_BLOCK_SIZE_REM * PIXELS_PER_REM) /
+  (stageGeometry.ceilingMeters + stageGeometry.wallHeightMeters);
+const minimumWindowMeters =
+  stageGeometry.railLengthMeters + 2 * stageGeometry.sideMarginMeters;
 
 validateStageSpots(Astro.props.definition.spots);
 
 const stageStyle = {
   '--stage-rail-length': String(stageGeometry.railLengthMeters),
   '--stage-wall-height': String(stageGeometry.wallHeightMeters),
-  '--stage-ceiling': String(CEILING_METERS),
-  '--stage-margin': String(SIDE_MARGIN_METERS),
+  '--stage-ceiling': String(stageGeometry.ceilingMeters),
+  '--stage-margin': String(stageGeometry.sideMarginMeters),
+  '--stage-default-max-block-size': `${String(DEFAULT_MAX_BLOCK_SIZE_REM)}rem`,
 };
 
 const buildArtworkImageWidths = (widthMeters: number): number[] => {
   return [0.5, 1, 2].map((density) =>
-    Math.round(widthMeters * MAXIMUM_PIXELS_PER_METER * density),
+    Math.round(widthMeters * maximumPixelsPerMeter * density),
   );
 };
 
 const buildArtworkImageSizes = (widthMeters: number): string => {
-  const largestPixels = Math.round(widthMeters * MAXIMUM_PIXELS_PER_METER);
-  const viewportShare = ((widthMeters / MINIMUM_WINDOW_METERS) * 100).toFixed(
-    1,
-  );
+  const largestPixels = Math.round(widthMeters * maximumPixelsPerMeter);
+  const viewportShare = ((widthMeters / minimumWindowMeters) * 100).toFixed(1);
 
   return `min(${String(largestPixels)}px, ${viewportShare}vw)`;
 };

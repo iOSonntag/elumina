@@ -11,7 +11,6 @@ import {
 import ActionLink from '@/design/ActionLink.astro';
 import ObjectLabel from '@/design/ObjectLabel.astro';
 import Section from '@/design/Section.astro';
-import { buildShopPageUrl } from '@/shop/addresses';
 
 const descriptionId = `${sectionIds.museumProof}-video-description`;
 ---
@@ -26,7 +25,7 @@ const descriptionId = `${sectionIds.museumProof}-video-description`;
     />
   </div>
   <div class="link">
-    <ActionLink href={buildShopPageUrl(museumProofLink.page)} emphasis="quiet">
+    <ActionLink href={museumProofLink.href} emphasis="quiet">
       {museumProofLink.label}
     </ActionLink>
   </div>
@@ -43,9 +42,7 @@ const descriptionId = `${sectionIds.museumProof}-video-description`;
       preload="none"
       aria-describedby={descriptionId}
     ></video>
-    <figcaption id={descriptionId} class="description">
-      {museumProofVideo.description}
-    </figcaption>
+    <figcaption id={descriptionId}>{museumProofVideo.description}</figcaption>
   </figure>
 </Section>
 
@@ -62,7 +59,7 @@ const descriptionId = `${sectionIds.museumProof}-video-description`;
   .fact {
     margin-block-start: var(--space-6);
     padding-block-start: var(--space-3);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--rule-width) solid var(--line);
   }
 
   .link {
@@ -72,21 +69,13 @@ const descriptionId = `${sectionIds.museumProof}-video-description`;
   .film {
     display: grid;
     row-gap: var(--space-4);
-    max-inline-size: 18rem;
+    max-inline-size: var(--portrait-media-width);
     margin: var(--space-8) 0 0;
   }
 
   .video {
-    display: block;
     inline-size: 100%;
-    block-size: auto;
     background-color: var(--ground-raised);
-  }
-
-  .description {
-    font-size: var(--text-label);
-    line-height: var(--leading-label);
-    color: var(--ink-muted);
   }
 
   @media (min-width: 64rem) {

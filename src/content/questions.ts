@@ -1,12 +1,13 @@
 import {
-  formatFigureWithUnit,
+  builtInSupplyDimming,
+  builtInSupplyPower,
+  ceilingSupplyDimming,
   luminousFlux,
   neutralColourTemperature,
   powerPerSpot,
   warmColourTemperature,
 } from '@/product/facts';
-
-import type { ShopPageLink } from './shop-page-link';
+import { shopPageUrls } from '@/shop/addresses';
 
 type Question = {
   question: string;
@@ -37,7 +38,7 @@ export const questions: Question[] = [
   {
     question: 'Lässt sich das Licht dimmen?',
     answer: [
-      `Mit dem passenden Netzteil: Das Einbaunetzteil ${formatFigureWithUnit('60', 'W')} ist über einen 0–10-V-Eingang dimmbar. Dazu brauchst du einen geeigneten externen 0–10-V-Dimmer, der nicht im Lieferumfang ist. Das Deckennetzteil ist nicht dimmbar.`,
+      `Mit dem passenden Netzteil: Das Einbaunetzteil ${builtInSupplyPower.text} ist über einen ${builtInSupplyDimming.compoundPrefix}-Eingang dimmbar. Dazu brauchst du einen geeigneten externen ${builtInSupplyDimming.compoundPrefix}-Dimmer, der nicht im Lieferumfang ist. Das Deckennetzteil ist ${ceilingSupplyDimming.text}.`,
       'Wer nur ein- und ausschalten möchte, kann auch eine geschaltete Steckdose oder einen Smart-Plug nehmen.',
     ],
   },
@@ -56,7 +57,7 @@ export const questions: Question[] = [
   },
 ];
 
-export const questionsLinks: ShopPageLink[] = [
-  { label: 'Montageanleitung', page: 'manual' },
-  { label: 'Technik und Daten', page: 'technology' },
+export const questionsLinks = [
+  { label: 'Montageanleitung', href: shopPageUrls.manual },
+  { label: 'Technik und Daten', href: shopPageUrls.technology },
 ];

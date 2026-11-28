@@ -1,4 +1,4 @@
-import type { ShopPageLink } from './shop-page-link';
+import { shopPageUrls } from '@/shop/addresses';
 
 export const plannedRoomsHeading = 'Für Räume, die geplant werden.';
 
@@ -10,7 +10,7 @@ export const plannedRoomsParagraphs = [
   'Bei langen Schienenstrecken, vielen Spots, Einbaunetzteilen in Möbeln oder dimmbaren Installationen lohnt ein genauer Blick auf Einspeisung, Netzteil, Dimmung und Untergrund. Schreiner und Metallhandwerker bekommen Maße, Aufbauhinweise und Montagedetails.',
 ];
 
-export const plannedRoomsAction: ShopPageLink = {
+export const plannedRoomsAction = {
   label: 'Projekt anfragen',
-  page: 'contact',
+  href: shopPageUrls.contact,
 };

@@ -4,6 +4,7 @@ import vanGoghIrises from '@/assets/artworks/van-gogh-irises.jpg';
 import type { LightSceneDefinition } from '@/light-scene/definition';
 import { warmColourTemperature } from '@/product/facts';
 
+import { sectionIds } from './anchors';
 import { buildMetCredit } from './met-credit';
 
 const buildControlNames = (
@@ -15,15 +16,8 @@ const buildControlNames = (
   };
 };
 
-export const homeSceneHeading = 'Und jetzt bei dir.';
-
-export const homeSceneLead = 'Räum um. Das Licht kommt mit.';
-
-export const homeSceneText =
-  'Zieh einen Spot an der Schiene entlang oder sein Licht an der Wand höher und tiefer. Setz zwei Spots auf ein Bild und einen auf die freie Wand.';
-
 // Hung as at home, not in a row: three sizes at three heights, each with its light at rest.
-export const homeScene = {
+const homeDefinition = {
   colourTemperatureKelvin: warmColourTemperature.kelvin,
   spots: [
     {
@@ -90,6 +84,14 @@ export const homeScene = {
       heightMeters: 0.42,
     },
   ],
-  caption: `Illustration, keine Aufnahme: eine Wand zu Hause am Abend, drei Spots mit ${warmColourTemperature.text}.`,
+  caption: `Illustration, keine Messung: eine Wand zu Hause am Abend, drei Spots mit ${warmColourTemperature.text}.`,
   travelStartPositionMeters: null,
 } satisfies LightSceneDefinition;
+
+export const homeScene = {
+  id: sectionIds.homeScene,
+  heading: 'Und jetzt bei dir.',
+  lead: 'Räum um. Das Licht kommt mit.',
+  text: 'Zieh einen Spot an der Schiene entlang oder sein Licht an der Wand höher und tiefer. Setz zwei Spots auf ein Bild und einen auf die freie Wand.',
+  definition: homeDefinition,
+};

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { SpotPlacement } from './model';
 
-import { buildSpotStyle, clampSpotPlacement, projectLightPool } from './model';
+import {
+  buildSpotStyle,
+  clampSpotPlacement,
+  clampSpotPlacementBeyond,
+  projectLightPool,
+} from './model';
 import { stageGeometry } from './stage';
 
 // The expected values are worked by hand from stageGeometry: a rail of 1.5 m, 1 m from the wall,
@@ -79,6 +84,78 @@ describe('clampSpotPlacement', () => {
   it('rests a spot beside a neighbour at the end of the rail on the open side, not off the rail', () => {
     expect(clampPositionBeside(0.05, [0.1])).toBe(0.2);
     expect(clampPositionBeside(1.45, [1.4])).toBe(1.3);
+  });
+});
+
+describe('clampSpotPlacementBeyond', () => {
+  const clampPositionBeyond = (params: {
+    positionMeters: number;
+    fromPositionMeters: number;
+    occupiedPositionsMeters: number[];
+  }): number => {
+    return clampSpotPlacementBeyond({
+      placement: { positionMeters: params.positionMeters, dropMeters: 1 },
+      fromPositionMeters: params.fromPositionMeters,
+      occupiedPositionsMeters: params.occupiedPositionsMeters,
+      geometry: stageGeometry,
+    }).positionMeters;
+  };
+
+  it('lifts a spot stepped into its neighbour over it, so a key never pushes it back where it stood', () => {
+    expect(
+      clampPositionBeyond({
+        positionMeters: 0.71,
+        fromPositionMeters: 0.7,
+        occupiedPositionsMeters: [0.8],
+      }),
+    ).toBe(0.9);
+    expect(
+      clampPositionBeyond({
+        positionMeters: 0.89,
+        fromPositionMeters: 0.9,
+        occupiedPositionsMeters: [0.8],
+      }),
+    ).toBe(0.7);
+  });
+
+  it('crosses a chain of two neighbours in one step, so the spot rests at the first free place beyond both', () => {
+    expect(
+      clampPositionBeyond({
+        positionMeters: 0.61,
+        fromPositionMeters: 0.6,
+        occupiedPositionsMeters: [0.7, 0.8],
+      }),
+    ).toBe(0.9);
+  });
+
+  it('keeps the plain clamp when no room is left beyond the neighbour, so the spot stays where it stood', () => {
+    expect(
+      clampPositionBeyond({
+        positionMeters: 1.36,
+        fromPositionMeters: 1.35,
+        occupiedPositionsMeters: [1.45],
+      }),
+    ).toBe(1.35);
+  });
+
+  it('is the plain clamp for a request with no move along the rail, such as a change of the drop alone', () => {
+    expect(
+      clampPositionBeyond({
+        positionMeters: 0.7,
+        fromPositionMeters: 0.7,
+        occupiedPositionsMeters: [0.8],
+      }),
+    ).toBe(0.7);
+  });
+
+  it('is the plain clamp for a move away from the neighbour', () => {
+    expect(
+      clampPositionBeyond({
+        positionMeters: 0.69,
+        fromPositionMeters: 0.7,
+        occupiedPositionsMeters: [0.8],
+      }),
+    ).toBe(0.69);
   });
 });
 

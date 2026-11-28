@@ -10,6 +10,8 @@ type Props = {
 
 <style>
   .ground {
+    --line: color-mix(in oklab, var(--ink) 18%, transparent);
+
     background-color: var(--ground);
     color: var(--ink);
   }
@@ -26,9 +28,7 @@ type Props = {
       var(--color-4000k) 66%,
       var(--color-nacht)
     );
-    --line: color-mix(in oklab, var(--color-4000k) 18%, transparent);
     --rail-body: var(--color-depot);
-    --rail-conductor: var(--color-kupfer);
     --wall: color-mix(in oklab, var(--color-depot) 82%, var(--color-4000k));
     --ambient-light: 0.05;
   }
@@ -49,9 +49,7 @@ type Props = {
       var(--color-tinte) 72%,
       var(--color-2700k)
     );
-    --line: color-mix(in oklab, var(--color-tinte) 18%, transparent);
     --rail-body: var(--color-schiene-weiss);
-    --rail-conductor: var(--color-kupfer);
     --wall: color-mix(
       in oklab,
       var(--color-schiene-weiss) 92%,

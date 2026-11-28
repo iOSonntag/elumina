@@ -3,12 +3,11 @@ import { sectionIds } from '@/content/anchors';
 import {
   navigationLabel,
   navigationLinks,
-  shopLinkLabel,
+  shopLink,
   skipLinkLabel,
 } from '@/content/header';
 import ActionLink from '@/design/ActionLink.astro';
 import Wordmark from '@/design/Wordmark.astro';
-import { buildShopPageUrl } from '@/shop/addresses';
 ---
 
 <header class="header">
@@ -31,8 +30,8 @@ import { buildShopPageUrl } from '@/shop/addresses';
       </ul>
     </nav>
     <div class="shop">
-      <ActionLink href={buildShopPageUrl('home')} emphasis="quiet">
-        {shopLinkLabel}
+      <ActionLink href={shopLink.href} emphasis="quiet">
+        {shopLink.label}
       </ActionLink>
     </div>
   </div>
@@ -61,7 +60,7 @@ import { buildShopPageUrl } from '@/shop/addresses';
     display: inline-flex;
     align-items: center;
     justify-self: start;
-    min-block-size: 2.75rem;
+    min-block-size: var(--target-size);
     text-decoration: none;
   }
 
@@ -82,12 +81,8 @@ import { buildShopPageUrl } from '@/shop/addresses';
   .anchor {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2.75rem;
+    min-block-size: var(--target-size);
     color: var(--ink-muted);
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.3em;
-    text-decoration-color: transparent;
     transition-property: color, text-decoration-color;
     transition-duration: var(--duration-quick);
     transition-timing-function: var(--ease-light);
@@ -96,7 +91,10 @@ import { buildShopPageUrl } from '@/shop/addresses';
   .anchor:hover,
   .anchor:focus-visible {
     color: var(--ink);
-    text-decoration-color: var(--ink);
+  }
+
+  .anchor:not(:hover, :focus-visible) {
+    text-decoration-color: transparent;
   }
 
   @media (min-width: 48rem) {

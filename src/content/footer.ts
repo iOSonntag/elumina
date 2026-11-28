@@ -1,18 +1,19 @@
-import type { ShopPageLink } from './shop-page-link';
+import { SHOP_DOMAIN, shopPageUrls } from '@/shop/addresses';
 
 export const companyName = 'SLARK GmbH';
 
-// The section links the shop's host name between the two halves of this sentence.
+// The section sets the link to the shop, named by its domain, between the two halves of this sentence.
 export const shopNote = {
-  beforeHost: 'Bestellt wird im Shop von LightIT unter',
-  afterHost: '.',
+  beforeLink: 'Bestellt wird im Shop von LightIT unter',
+  link: { label: SHOP_DOMAIN, href: shopPageUrls.home },
+  afterLink: '.',
 };
 
 export const legalNavigationLabel = 'Rechtliches';
 
-export const legalLinks: ShopPageLink[] = [
-  { label: 'Impressum', page: 'imprint' },
-  { label: 'Datenschutz', page: 'privacy' },
-  { label: 'Widerruf', page: 'withdrawal' },
-  { label: 'Versand', page: 'shipping' },
+export const legalLinks = [
+  { label: 'Impressum', href: shopPageUrls.imprint },
+  { label: 'Datenschutz', href: shopPageUrls.privacy },
+  { label: 'Widerruf', href: shopPageUrls.withdrawal },
+  { label: 'Versand', href: shopPageUrls.shipping },
 ];

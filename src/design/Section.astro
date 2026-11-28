@@ -68,16 +68,14 @@ const hasMedia = Astro.slots.has('media');
   .heading {
     margin-block-start: var(--space-6);
     font-size: var(--text-heading);
-    font-stretch: var(--stretch-display);
-    line-height: var(--leading-heading);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-heading);
   }
 
   .section[data-page-heading] .heading {
     margin-block-start: var(--space-7);
     font-size: var(--text-display);
     line-height: var(--leading-display);
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
   }
 
   .heading-line {
@@ -95,7 +93,7 @@ const hasMedia = Astro.slots.has('media');
 
   @media (min-width: 64rem) {
     .content[data-has-media] {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: var(--columns-text-media);
       column-gap: var(--space-8);
       align-items: start;
     }

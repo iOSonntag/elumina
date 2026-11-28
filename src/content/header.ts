@@ -1,3 +1,5 @@
+import { shopPageUrls } from '@/shop/addresses';
+
 import { sectionIds } from './anchors';
 
 export const skipLinkLabel = 'Zum Inhalt springen';
@@ -10,4 +12,4 @@ export const navigationLinks = [
   { label: 'Das Set', href: `#${sectionIds.offer}` },
 ];
 
-export const shopLinkLabel = 'Zum Shop';
+export const shopLink = { label: 'Zum Shop', href: shopPageUrls.home };

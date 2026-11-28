@@ -20,21 +20,19 @@ type Props = {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    min-block-size: 2.75rem;
-    font-size: var(--text-body);
+    min-block-size: var(--target-size);
     line-height: var(--leading-label);
     color: var(--ink);
-    text-decoration: none;
-    transition-property: border-color, text-decoration-color;
-    transition-duration: var(--duration-quick);
-    transition-timing-function: var(--ease-light);
   }
 
   .action-link[data-emphasis='primary'] {
     position: relative;
     isolation: isolate;
     padding: var(--space-3) var(--space-5);
-    border: 1px solid color-mix(in oklab, var(--ink) 42%, transparent);
+    border: var(--rule-width) solid
+      color-mix(in oklab, var(--ink) 42%, transparent);
+    text-decoration: none;
+    transition: border-color var(--duration-quick) var(--ease-light);
   }
 
   /* Lit from above, as a spot on the rail lights a label on the wall. */
@@ -60,17 +58,5 @@ type Props = {
   .action-link[data-emphasis='primary']:hover::before,
   .action-link[data-emphasis='primary']:focus-visible::before {
     opacity: 1;
-  }
-
-  .action-link[data-emphasis='quiet'] {
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.3em;
-    text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent);
-  }
-
-  .action-link[data-emphasis='quiet']:hover,
-  .action-link[data-emphasis='quiet']:focus-visible {
-    text-decoration-color: var(--ink);
   }
 </style>

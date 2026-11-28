@@ -1,42 +1,45 @@
 import type { Locator, Page, Request } from '@playwright/test';
 
+import { sectionIds } from '../src/content/anchors';
+import { formatFigureWithUnit } from '../src/product/facts';
+import {
+  BEGINNER_SET_HANDLE,
+  CURRENCY_WITNESS_DATA_URL,
+  shopProductHandles,
+} from '../src/shop/addresses';
 import {
   buildCatalogueBody,
+  buildCatalogueProduct,
   buildCurrencyWitnessBody,
-  realShopAnswers,
-} from './shop-answers';
+  realCatalogueProducts,
+  realProductAmounts,
+} from '../src/shop/shop-answer-fixtures';
+import { waitForRenderedFrames } from './scrolling';
+import { realShopAnswers } from './shop-answers';
 import type { ShopAnswers } from './shop-answers';
-import { CURRENCY_WITNESS_URL, expect, fulfillShopAnswer, test } from './test';
+import { expect, fulfillShopAnswer, test } from './test';
 
-const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
+const MISSING_PRODUCT_HANDLE = 'spot-light-white';
 
-const formatEuro = (amount: string): string => {
-  return `${amount}${NO_BREAK_SPACE}€`;
-};
-
-const expectedPriceTexts = [
-  { handle: 'lightit-beginner-set', text: formatEuro('195,00') },
-  { handle: 'spot-light-black', text: formatEuro('49,90') },
-  { handle: 'spot-light-white', text: formatEuro('49,90') },
-  { handle: 'schiene-schwarz-pro-meter', text: formatEuro('14,90') },
-  { handle: 'schiene-weiss-pro-meter', text: formatEuro('14,90') },
-  { handle: 'steckdosennetzteil-schwarz-15w', text: formatEuro('29,90') },
-  { handle: 'deckennetzteil-weiss-25w', text: formatEuro('34,90') },
-  { handle: 'einbaunetzteil-60w', text: formatEuro('49,90') },
-];
+const expectedPriceTexts = shopProductHandles.map((handle) => ({
+  handle: handle,
+  text: formatFigureWithUnit(realProductAmounts[handle].replace('.', ','), '€'),
+}));
 
 const findPriceSlot = (page: Page, handle: string): Locator => {
   return page.locator(`[data-shop-price-handle="${handle}"]`);
 };
 
-const expectSlotShowsPrice = async (
-  page: Page,
-  handle: string,
-  text: string,
-): Promise<void> => {
-  const slot = findPriceSlot(page, handle);
+const expectSlotShowsPrice = async (params: {
+  page: Page;
+  handle: string;
+  text: string;
+}): Promise<void> => {
+  const slot = findPriceSlot(params.page, params.handle);
   await expect(slot).toHaveAttribute('data-shop-price-state', 'found');
-  await expect(slot.locator('[data-shop-price-amount]')).toHaveText(text);
+  await expect(slot.locator('[data-shop-price-amount]')).toHaveText(
+    params.text,
+  );
   await expect(slot.locator('.found')).toBeVisible();
   await expect(slot.locator('.found')).toContainText(
     'inkl. MwSt., zzgl. Versand',
@@ -55,21 +58,17 @@ const expectSlotKeepsItsText = async (
 };
 
 const scrollOfferIntoView = async (page: Page): Promise<void> => {
-  await page.locator('#set').scrollIntoViewIfNeeded();
+  await page.locator(`#${sectionIds.offer}`).scrollIntoViewIfNeeded();
 };
 
-// A failed reading leaves no mark on the page, so the spec waits until both answers arrived and the page
-// had two frames to read them.
+// A failed reading leaves no mark on the page, so the spec waits until both answers arrived and were read.
 const waitUntilShopAnswersAreRead = async (
   page: Page,
   shopRequests: Request[],
 ): Promise<void> => {
   await expect.poll(() => shopRequests.length).toBe(2);
   await Promise.all(shopRequests.map((request) => request.response()));
-  await page.evaluate(async () => {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  });
+  await waitForRenderedFrames(page);
 };
 
 test('with the real pair of answers every slot shows its price in the German form beside the note', async ({
@@ -79,7 +78,11 @@ test('with the real pair of answers every slot shows its price in the German for
   await scrollOfferIntoView(page);
 
   for (const expected of expectedPriceTexts) {
-    await expectSlotShowsPrice(page, expected.handle, expected.text);
+    await expectSlotShowsPrice({
+      page: page,
+      handle: expected.handle,
+      text: expected.text,
+    });
   }
 
   await expect(page.locator('[data-shop-price-handle]')).toHaveCount(
@@ -95,10 +98,7 @@ const unreadableAnswerCases: { name: string; shopAnswers: ShopAnswers }[] = [
       catalogue: {
         kind: 'answer',
         status: 429,
-        body: buildCatalogueBody({
-          omittedHandle: null,
-          beginnerSetPrice: '195.00',
-        }),
+        body: buildCatalogueBody(realCatalogueProducts),
       },
       currencyWitness: realShopAnswers.currencyWitness,
     },
@@ -117,7 +117,11 @@ const unreadableAnswerCases: { name: string; shopAnswers: ShopAnswers }[] = [
       currencyWitness: {
         kind: 'answer',
         status: 200,
-        body: buildCurrencyWitnessBody('CHF'),
+        body: buildCurrencyWitnessBody({
+          handle: BEGINNER_SET_HANDLE,
+          price: realProductAmounts[BEGINNER_SET_HANDLE],
+          currency: 'CHF',
+        }),
       },
     },
   },
@@ -127,10 +131,13 @@ const unreadableAnswerCases: { name: string; shopAnswers: ShopAnswers }[] = [
       catalogue: {
         kind: 'answer',
         status: 200,
-        body: buildCatalogueBody({
-          omittedHandle: null,
-          beginnerSetPrice: '189.00',
-        }),
+        body: buildCatalogueBody(
+          realCatalogueProducts.map((product) =>
+            product.handle === BEGINNER_SET_HANDLE
+              ? buildCatalogueProduct(BEGINNER_SET_HANDLE, ['189.00'])
+              : product,
+          ),
+        ),
       },
       currencyWitness: realShopAnswers.currencyWitness,
     },
@@ -141,11 +148,11 @@ const unreadableAnswerCases: { name: string; shopAnswers: ShopAnswers }[] = [
       catalogue: {
         kind: 'answer',
         status: 200,
-        body: {
-          products: [
-            { handle: 'lightit-beginner-set', variants: [{ price: 195 }] },
-          ],
-        },
+        body: buildCatalogueBody([
+          buildCatalogueProduct(BEGINNER_SET_HANDLE, [
+            Number(realProductAmounts[BEGINNER_SET_HANDLE]),
+          ]),
+        ]),
       },
       currencyWitness: realShopAnswers.currencyWitness,
     },
@@ -177,10 +184,11 @@ test.describe(() => {
       catalogue: {
         kind: 'answer',
         status: 200,
-        body: buildCatalogueBody({
-          omittedHandle: 'spot-light-white',
-          beginnerSetPrice: '195.00',
-        }),
+        body: buildCatalogueBody(
+          realCatalogueProducts.filter(
+            (product) => product.handle !== MISSING_PRODUCT_HANDLE,
+          ),
+        ),
       },
       currencyWitness: realShopAnswers.currencyWitness,
     },
@@ -193,14 +201,18 @@ test.describe(() => {
     await scrollOfferIntoView(page);
 
     for (const expected of expectedPriceTexts) {
-      if (expected.handle === 'spot-light-white') {
+      if (expected.handle === MISSING_PRODUCT_HANDLE) {
         continue;
       }
 
-      await expectSlotShowsPrice(page, expected.handle, expected.text);
+      await expectSlotShowsPrice({
+        page: page,
+        handle: expected.handle,
+        text: expected.text,
+      });
     }
 
-    await expectSlotKeepsItsText(page, 'spot-light-white');
+    await expectSlotKeepsItsText(page, MISSING_PRODUCT_HANDLE);
   });
 });
 
@@ -212,7 +224,7 @@ test('nothing moves when the prices arrive: the slots and the block below the of
   const answersReleased = new Promise<void>((resolve) => {
     releaseAnswers = resolve;
   });
-  await page.route(CURRENCY_WITNESS_URL, async (route) => {
+  await page.route(CURRENCY_WITNESS_DATA_URL, async (route) => {
     await answersReleased;
     await fulfillShopAnswer(route, realShopAnswers.currencyWitness);
   });
@@ -223,14 +235,14 @@ test('nothing moves when the prices arrive: the slots and the block below the of
     ...expectedPriceTexts.map((expected) =>
       findPriceSlot(page, expected.handle),
     ),
-    page.locator('#fragen'),
+    page.locator(`#${sectionIds.questions}`),
   ];
   const boxesBefore = await Promise.all(
     measuredElements.map((element) => element.boundingBox()),
   );
 
   releaseAnswers();
-  await expect(findPriceSlot(page, 'lightit-beginner-set')).toHaveAttribute(
+  await expect(findPriceSlot(page, BEGINNER_SET_HANDLE)).toHaveAttribute(
     'data-shop-price-state',
     'found',
   );

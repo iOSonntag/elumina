@@ -45,13 +45,13 @@ const reservedText = `${formatEuroCents(99_999)} ${Astro.props.noteText}`;
 <script>
   import { shopProductHandles } from './addresses';
   import { formatEuroCents } from './price';
-  import { readShopPrices } from './read-shop-prices';
+  import { fetchShopPrices } from './fetch-shop-prices';
 
   // Starts the read about a screen before a slot comes into view.
   const READ_ROOT_MARGIN = '600px 0px';
 
   const fillShopPriceSlots = async (): Promise<void> => {
-    const prices = await readShopPrices();
+    const prices = await fetchShopPrices();
 
     if (prices === null) {
       return;
