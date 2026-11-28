@@ -1,1 +1,43 @@
-<p>PlannedRooms</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  plannedRoomsAction,
+  plannedRoomsHeading,
+  plannedRoomsLead,
+  plannedRoomsParagraphs,
+} from '@/content/planned-rooms';
+import ActionLink from '@/design/ActionLink.astro';
+import Section from '@/design/Section.astro';
+import { buildShopPageUrl } from '@/shop/addresses';
+---
+
+<Section id={sectionIds.plannedRooms} heading={plannedRoomsHeading}>
+  <div class="invitation">
+    <p class="lead">{plannedRoomsLead}</p>
+    {plannedRoomsParagraphs.map((paragraph) => (
+      <p class="text">{paragraph}</p>
+    ))}
+    <ActionLink
+      href={buildShopPageUrl(plannedRoomsAction.page)}
+      emphasis="primary"
+    >
+      {plannedRoomsAction.label}
+    </ActionLink>
+  </div>
+</Section>
+
+<style>
+  .invitation {
+    display: grid;
+    justify-items: start;
+    row-gap: var(--space-5);
+  }
+
+  .lead {
+    font-size: var(--text-lead);
+  }
+
+  .text {
+    color: var(--ink-muted);
+  }
+</style>

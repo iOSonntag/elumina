@@ -1,1 +1,110 @@
-<p>Questions</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  questions,
+  questionsHeading,
+  questionsLinks,
+} from '@/content/questions';
+import ActionLink from '@/design/ActionLink.astro';
+import Section from '@/design/Section.astro';
+import { buildShopPageUrl } from '@/shop/addresses';
+---
+
+<Section id={sectionIds.questions} heading={questionsHeading}>
+  <div class="questions">
+    {questions.map((entry) => (
+      <details class="question">
+        <summary class="summary">
+          <h3 class="question-text">{entry.question}</h3>
+        </summary>
+        <div class="answer">
+          {entry.answer.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </details>
+    ))}
+  </div>
+  <ul class="links">
+    {questionsLinks.map((link) => (
+      <li>
+        <ActionLink href={buildShopPageUrl(link.page)} emphasis="quiet">
+          {link.label}
+        </ActionLink>
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .questions {
+    max-inline-size: 48rem;
+    border-block-end: 1px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+
+  .question {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-5);
+    min-block-size: 2.75rem;
+    padding-block: var(--space-4);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .summary::after {
+    content: '+';
+    flex: none;
+    font-size: var(--text-subheading);
+    line-height: 1;
+    color: var(--ink-muted);
+    transition: rotate var(--duration-medium) var(--ease-light);
+  }
+
+  .question[open] > .summary::after {
+    rotate: 45deg;
+  }
+
+  .question-text {
+    font-size: var(--text-subheading);
+    font-stretch: var(--stretch-display);
+    line-height: var(--leading-heading);
+  }
+
+  .answer {
+    display: grid;
+    row-gap: var(--space-4);
+    padding-block-end: var(--space-6);
+    font-size: var(--text-lead);
+    color: var(--ink-muted);
+  }
+
+  .question::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-medium) var(--ease-light),
+      content-visibility var(--duration-medium) var(--ease-light) allow-discrete;
+  }
+
+  .question[open]::details-content {
+    block-size: auto;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-7);
+    margin-block-start: var(--space-7);
+  }
+</style>
