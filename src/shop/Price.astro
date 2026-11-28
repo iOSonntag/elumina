@@ -8,8 +8,8 @@ type Props = {
   noteText: string;
 };
 
-// Reserves the width of every amount below 1.000 €, as each price of the shop is.
-const reservedAmountText = formatEuroCents(99_999);
+// Reserves the box of the widest amount below 1.000 €, as each price of the shop is, so no arriving price shifts the page.
+const reservedText = `${formatEuroCents(99_999)} ${Astro.props.noteText}`;
 ---
 
 <span
@@ -18,14 +18,11 @@ const reservedAmountText = formatEuroCents(99_999);
   data-shop-price-state="missing"
 >
   <span class="state missing">{Astro.props.missingText}</span>
+  <span class="state reserve" aria-hidden="true">
+    {reservedText}
+  </span>
   <span class="state found">
-    <span class="amount">
-      <span class="amount-reserve" aria-hidden="true">
-        {reservedAmountText}
-      </span>
-      <span data-shop-price-amount></span>
-    </span>{' '}
-    <span>{Astro.props.noteText}</span>
+    <span data-shop-price-amount></span> <span>{Astro.props.noteText}</span>
   </span>
 </span>
 
@@ -34,18 +31,13 @@ const reservedAmountText = formatEuroCents(99_999);
     display: inline-grid;
   }
 
-  .state,
-  .amount > * {
+  .state {
     grid-area: 1 / 1;
   }
 
-  .amount {
-    display: inline-grid;
-  }
-
+  .reserve,
   [data-shop-price-state='missing'] .found,
-  [data-shop-price-state='found'] .missing,
-  .amount-reserve {
+  [data-shop-price-state='found'] .missing {
     visibility: hidden;
   }
 </style>
