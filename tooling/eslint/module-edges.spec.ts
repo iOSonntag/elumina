@@ -2,7 +2,7 @@ import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, test } from 'vitest';
 
-import { buildModuleImportBlocks, findModuleCycle } from './module-edges.ts';
+import { buildModuleImportBlocks } from './module-edges.ts';
 
 import type { ModuleTable } from './module-edges.ts';
 
@@ -30,7 +30,6 @@ const lintContentSource = (source: string): string[] => {
       {
         files: ['**/*.ts'],
         languageOptions: { parser: tseslint.parser },
-        plugins: { '@typescript-eslint': tseslint.plugin },
       },
       ...buildModuleImportBlocks(sampleTable),
     ],
@@ -42,7 +41,7 @@ const lintContentSource = (source: string): string[] => {
   });
 };
 
-describe('findModuleCycle', () => {
+describe('the module cycle', () => {
   test('names the cycle of a table', () => {
     const cyclicTable: ModuleTable<SampleModule> = {
       media: { surface: 'every-file', imports: [] },
@@ -57,16 +56,11 @@ describe('findModuleCycle', () => {
       },
     };
 
-    expect(findModuleCycle(cyclicTable)).toEqual(['facts', 'content', 'facts']);
     expect(() => {
       return buildModuleImportBlocks(cyclicTable);
     }).toThrow(
       'the module table of eslint.config.ts holds a cycle: facts -> content -> facts',
     );
-  });
-
-  test('finds no cycle in an acyclic table', () => {
-    expect(findModuleCycle(sampleTable)).toBeNull();
   });
 });
 

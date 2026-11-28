@@ -3,14 +3,11 @@ import { defineConfig, fontProviders } from 'astro/config';
 import { SHOP_ORIGIN } from './src/shop/addresses.ts';
 
 export default defineConfig({
-  output: 'static',
   fonts: [
     {
       provider: fontProviders.local(),
       name: 'Archivo',
       cssVariable: '--font-archivo',
-      // Astro derives metric-matched local fallbacks from the generic family, so the swap does not shift the layout.
-      fallbacks: ['sans-serif'],
       options: {
         variants: [
           {
@@ -28,13 +25,7 @@ export default defineConfig({
   ],
   security: {
     csp: {
-      directives: [
-        "default-src 'self'",
-        `connect-src 'self' ${SHOP_ORIGIN}`,
-        "img-src 'self'",
-        "media-src 'self'",
-        "font-src 'self'",
-      ],
+      directives: ["default-src 'self'", `connect-src 'self' ${SHOP_ORIGIN}`],
       styleDirective: {
         // The build-time state of a light scene reaches the page as style attributes.
         resources: [

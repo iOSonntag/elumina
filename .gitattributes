@@ -1,7 +1,1 @@
 pnpm-lock.yaml linguist-generated=true
-*.jpg binary
-*.png binary
-*.webp binary
-*.avif binary
-*.mp4 binary
-*.woff2 binary

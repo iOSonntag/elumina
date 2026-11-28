@@ -1,81 +1,15 @@
-import { defineConfig, globalIgnores } from 'eslint/config';
+import path from 'node:path';
+
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import astro from 'eslint-plugin-astro';
 import tseslint from 'typescript-eslint';
 
 import tsconfigCore from './tsconfig.core.json' with { type: 'json' };
 import { buildModuleImportBlocks } from './tooling/eslint/module-edges.ts';
-
-import type { ModuleTable } from './tooling/eslint/module-edges.ts';
-
-type SourceModule =
-  | 'assets'
-  | 'product'
-  | 'shop'
-  | 'design'
-  | 'light-scene'
-  | 'content'
-  | 'sections'
-  | 'pages';
-
-// The edges of the modules of src/: per module its surface and what it may import.
-const moduleTable: ModuleTable<SourceModule> = {
-  assets: { surface: 'every-file', imports: [] },
-  product: { surface: ['facts.ts'], imports: [] },
-  shop: { surface: ['addresses.ts', 'Price.astro'], imports: [] },
-  design: {
-    surface: [
-      'tokens.css',
-      'base.css',
-      'Ground.astro',
-      'Dawn.astro',
-      'Rail.astro',
-      'Section.astro',
-      'Photo.astro',
-      'ActionLink.astro',
-      'ObjectLabel.astro',
-      'Wordmark.astro',
-    ],
-    imports: [],
-  },
-  'light-scene': {
-    surface: ['LightStage.astro', 'LightScene.astro', 'definition.ts'],
-    imports: [
-      { module: 'product', access: 'whole' },
-      { module: 'design', access: 'whole' },
-    ],
-  },
-  content: {
-    surface: 'every-file',
-    imports: [
-      { module: 'product', access: 'whole' },
-      { module: 'assets', access: 'whole' },
-      { module: 'shop', access: 'types-only' },
-      { module: 'light-scene', access: 'types-only' },
-    ],
-  },
-  sections: {
-    surface: 'every-file',
-    imports: [
-      { module: 'content', access: 'whole' },
-      { module: 'design', access: 'whole' },
-      { module: 'light-scene', access: 'whole' },
-      { module: 'shop', access: 'whole' },
-    ],
-  },
-  pages: {
-    surface: [],
-    imports: [
-      { module: 'sections', access: 'whole' },
-      { module: 'design', access: 'whole' },
-    ],
-  },
-};
-
-const IMPURE_CORE_MESSAGE =
-  'A core file of tsconfig.core.json is pure: its caller passes the time or the randomness in.';
+import { buildPureCoreBlock } from './tooling/eslint/pure-core.ts';
 
 export default defineConfig(
-  globalIgnores(['dist/', '.astro/']),
+  includeIgnoreFile(path.join(import.meta.dirname, '.gitignore')),
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
   {
@@ -90,6 +24,11 @@ export default defineConfig(
   {
     rules: {
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      // A default never stands for a member of a union, so a new member fails at every switch.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: false },
+      ],
     },
   },
   astro.configs.recommended,
@@ -110,28 +49,60 @@ export default defineConfig(
     files: ['**/*.astro/*.ts'],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  buildModuleImportBlocks(moduleTable),
-  {
-    name: 'elumina/pure-core',
-    files: tsconfigCore.include,
-    ignores: tsconfigCore.exclude,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='Date'][property.name='now']",
-          message: IMPURE_CORE_MESSAGE,
-        },
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message: IMPURE_CORE_MESSAGE,
-        },
-        {
-          selector:
-            "MemberExpression[object.name='Math'][property.name='random']",
-          message: IMPURE_CORE_MESSAGE,
-        },
+  // The edges of the modules of src/: per module its surface and what it may import.
+  buildModuleImportBlocks({
+    assets: { surface: 'every-file', imports: [] },
+    product: { surface: ['facts.ts'], imports: [] },
+    shop: { surface: ['addresses.ts', 'Price.astro'], imports: [] },
+    design: {
+      surface: [
+        'tokens.css',
+        'base.css',
+        'Ground.astro',
+        'Dawn.astro',
+        'Rail.astro',
+        'Section.astro',
+        'Photo.astro',
+        'ActionLink.astro',
+        'ObjectLabel.astro',
+        'object-label.ts',
+        'Wordmark.astro',
+      ],
+      imports: [],
+    },
+    'light-scene': {
+      surface: ['LightStage.astro', 'LightScene.astro', 'definition.ts'],
+      imports: [
+        { module: 'product', access: 'whole' },
+        { module: 'design', access: 'whole' },
       ],
     },
-  },
+    content: {
+      surface: 'every-file',
+      imports: [
+        { module: 'product', access: 'whole' },
+        { module: 'assets', access: 'whole' },
+        { module: 'shop', access: 'whole' },
+        { module: 'design', access: 'types-only' },
+        { module: 'light-scene', access: 'types-only' },
+      ],
+    },
+    sections: {
+      surface: 'every-file',
+      imports: [
+        { module: 'content', access: 'whole' },
+        { module: 'design', access: 'whole' },
+        { module: 'light-scene', access: 'whole' },
+        { module: 'shop', access: 'whole' },
+      ],
+    },
+    pages: {
+      surface: [],
+      imports: [
+        { module: 'sections', access: 'whole' },
+        { module: 'design', access: 'whole' },
+      ],
+    },
+  }),
+  buildPureCoreBlock(tsconfigCore.include),
 );

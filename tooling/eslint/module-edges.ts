@@ -1,7 +1,8 @@
 import type { Linter } from 'eslint';
 
 type ModuleGrant<TModule extends string> = {
-  module: TModule;
+  // The keys of the table alone name the modules, so a grant to a missing one is a type error.
+  module: NoInfer<TModule>;
   access: 'whole' | 'types-only';
 };
 
@@ -61,7 +62,7 @@ const findCycleFrom = <TModule extends string>(params: {
   return null;
 };
 
-export const findModuleCycle = <TModule extends string>(
+const findModuleCycle = <TModule extends string>(
   table: ModuleTable<TModule>,
 ): TModule[] | null => {
   const finished = new Set<TModule>();
@@ -175,8 +176,7 @@ export const buildModuleImportBlocks = <TModule extends string>(
       name: `elumina/module-edges/${module}`,
       files: [`src/${module}/**`],
       rules: {
-        '@typescript-eslint/no-restricted-imports':
-          buildModuleRestrictedImports(table, module),
+        'no-restricted-imports': buildModuleRestrictedImports(table, module),
       },
     };
   });
