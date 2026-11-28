@@ -1,0 +1,106 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  navigationLabel,
+  navigationLinks,
+  shopLink,
+  skipLinkLabel,
+} from '@/content/header';
+import ActionLink from '@/design/ActionLink.astro';
+import Wordmark from '@/design/Wordmark.astro';
+---
+
+<header class="header">
+  <a class="skip-link" href={`#${sectionIds.hero}`}>
+    {skipLinkLabel}
+  </a>
+  <div class="frame">
+    <a class="home" href={`#${sectionIds.hero}`}>
+      <Wordmark />
+    </a>
+    <nav class="navigation" aria-label={navigationLabel}>
+      <ul class="anchors">
+        {navigationLinks.map((link) => (
+          <li>
+            <a class="anchor" href={link.href}>
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="shop">
+      <ActionLink href={shopLink.href} emphasis="quiet">
+        {shopLink.label}
+      </ActionLink>
+    </div>
+  </div>
+</header>
+
+<style>
+  .header {
+    padding-block: var(--space-4);
+    padding-inline: var(--gutter);
+  }
+
+  .frame {
+    display: grid;
+    grid-template-areas:
+      'home shop'
+      'navigation navigation';
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: var(--space-6);
+    max-inline-size: var(--content-width);
+    margin-inline: auto;
+  }
+
+  .home {
+    grid-area: home;
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-block-size: var(--target-size);
+    text-decoration: none;
+  }
+
+  .navigation {
+    grid-area: navigation;
+  }
+
+  .shop {
+    grid-area: shop;
+  }
+
+  .anchors {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+  }
+
+  .anchor {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+    color: var(--ink-muted);
+    transition-property: color, text-decoration-color;
+    transition-duration: var(--duration-quick);
+    transition-timing-function: var(--ease-light);
+  }
+
+  .anchor:hover,
+  .anchor:focus-visible {
+    color: var(--ink);
+  }
+
+  .anchor:not(:hover, :focus-visible) {
+    text-decoration-color: transparent;
+  }
+
+  @media (min-width: 48rem) {
+    .frame {
+      grid-template-areas: 'home navigation shop';
+      grid-template-columns: 1fr auto auto;
+    }
+  }
+</style>

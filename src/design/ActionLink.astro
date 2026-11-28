@@ -1,0 +1,62 @@
+---
+type Props = {
+  href: string;
+  // The primary form is the one action a block asks for; the quiet form stands beside it.
+  emphasis: 'primary' | 'quiet';
+};
+---
+
+<a
+  class="action-link"
+  href={Astro.props.href}
+  data-emphasis={Astro.props.emphasis}
+>
+  <slot />
+  {Astro.props.emphasis === 'primary' && <span aria-hidden="true">→</span>}
+</a>
+
+<style>
+  .action-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--target-size);
+    line-height: var(--leading-label);
+    color: var(--ink);
+  }
+
+  .action-link[data-emphasis='primary'] {
+    position: relative;
+    isolation: isolate;
+    padding: var(--space-3) var(--space-5);
+    border: var(--rule-width) solid
+      color-mix(in oklab, var(--ink) 42%, transparent);
+    text-decoration: none;
+    transition: border-color var(--duration-quick) var(--ease-light);
+  }
+
+  /* Lit from above, as a spot on the rail lights a label on the wall. */
+  .action-link[data-emphasis='primary']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--ink) 24%, transparent),
+      color-mix(in oklab, var(--ink) 7%, transparent)
+    );
+    opacity: 0;
+    transition: opacity var(--duration-quick) var(--ease-light);
+  }
+
+  .action-link[data-emphasis='primary']:hover,
+  .action-link[data-emphasis='primary']:focus-visible {
+    border-color: var(--ink);
+  }
+
+  .action-link[data-emphasis='primary']:hover::before,
+  .action-link[data-emphasis='primary']:focus-visible::before {
+    opacity: 1;
+  }
+</style>

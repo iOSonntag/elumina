@@ -1,0 +1,34 @@
+---
+import { galleryScene } from '@/content/gallery-scene';
+import { homeScene } from '@/content/home-scene';
+import Section from '@/design/Section.astro';
+import LightScene from '@/light-scene/LightScene.astro';
+
+const lightScenes = {
+  gallery: galleryScene,
+  home: homeScene,
+};
+
+type Props = {
+  scene: keyof typeof lightScenes;
+};
+
+const scene = lightScenes[Astro.props.scene];
+---
+
+<Section id={scene.id} heading={scene.heading}>
+  <p class="lead">{scene.lead}</p>
+  <p class="text">{scene.text}</p>
+  <LightScene slot="media" definition={scene.definition} />
+</Section>
+
+<style>
+  .lead {
+    font-size: var(--text-lead);
+  }
+
+  .text {
+    margin-block-start: var(--space-5);
+    color: var(--ink-muted);
+  }
+</style>

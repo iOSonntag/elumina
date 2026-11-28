@@ -1,0 +1,55 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  museumLightHeading,
+  museumLightLead,
+  museumLightProperties,
+} from '@/content/museum-light';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+---
+
+<Section id={sectionIds.museumLight} heading={museumLightHeading}>
+  <p class="lead">{museumLightLead}</p>
+  <ul class="properties">
+    {museumLightProperties.map((property) => (
+      <li class="property">
+        <h3>{property.name}</h3>
+        <p class="text">{property.text}</p>
+        <ObjectLabel title={property.fact.title} lines={property.fact.lines} />
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .lead {
+    font-size: var(--text-lead);
+    color: var(--ink-muted);
+  }
+
+  .properties {
+    display: grid;
+    gap: var(--space-7);
+    margin-block-start: var(--space-8);
+  }
+
+  .property {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    row-gap: var(--space-4);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  .text {
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 56rem) {
+    .properties {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-block-start: var(--space-9);
+    }
+  }
+</style>

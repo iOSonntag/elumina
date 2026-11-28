@@ -1,0 +1,100 @@
+---
+import type { ShopProductHandle } from './addresses';
+import { formatEuroCents, MAXIMUM_AMOUNT_CENTS } from './price';
+
+type Props = {
+  handle: ShopProductHandle;
+  missingText: string;
+  noteText: string;
+};
+
+// Reserves the box of the widest amount the parser lets through, so no arriving price shifts the page.
+const reservedText = `${formatEuroCents(MAXIMUM_AMOUNT_CENTS)} ${Astro.props.noteText}`;
+---
+
+<span
+  class="shop-price"
+  data-shop-price-handle={Astro.props.handle}
+  data-shop-price-state="missing"
+>
+  <span class="state missing">{Astro.props.missingText}</span>
+  <span class="state reserve" aria-hidden="true">
+    {reservedText}
+  </span>
+  <span class="state found">
+    <span data-shop-price-amount></span> <span>{Astro.props.noteText}</span>
+  </span>
+</span>
+
+<style>
+  .shop-price {
+    display: inline-grid;
+  }
+
+  .state {
+    grid-area: 1 / 1;
+  }
+
+  .reserve,
+  [data-shop-price-state='missing'] .found,
+  [data-shop-price-state='found'] .missing {
+    visibility: hidden;
+  }
+</style>
+
+<script>
+  import { shopProductHandles } from './addresses';
+  import { formatEuroCents } from './price';
+  import { fetchShopPrices } from './fetch-shop-prices';
+
+  // Starts the read about a screen before a slot comes into view.
+  const READ_ROOT_MARGIN = '600px 0px';
+
+  const fillShopPriceSlots = async (): Promise<void> => {
+    const prices = await fetchShopPrices();
+
+    if (prices === null) {
+      return;
+    }
+
+    for (const handle of shopProductHandles) {
+      const amountCents = prices[handle];
+
+      if (amountCents === undefined) {
+        continue;
+      }
+
+      const amountText = formatEuroCents(amountCents);
+      const slots = document.querySelectorAll<HTMLElement>(
+        `[data-shop-price-handle="${handle}"]`,
+      );
+
+      for (const slot of slots) {
+        const amount = slot.querySelector('[data-shop-price-amount]');
+
+        if (amount === null) {
+          continue;
+        }
+
+        amount.textContent = amountText;
+        slot.dataset.shopPriceState = 'found';
+      }
+    }
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) {
+        return;
+      }
+
+      observer.disconnect();
+      void fillShopPriceSlots();
+    },
+    { rootMargin: READ_ROOT_MARGIN },
+  );
+
+  for (const slot of document.querySelectorAll('[data-shop-price-handle]')) {
+    observer.observe(slot);
+  }
+</script>

@@ -1,0 +1,57 @@
+---
+import { Font } from 'astro:assets';
+
+import '@/design/tokens.css';
+import '@/design/base.css';
+
+import Dawn from '@/design/Dawn.astro';
+import Ground from '@/design/Ground.astro';
+import DocumentHead from '@/sections/DocumentHead.astro';
+import Footer from '@/sections/Footer.astro';
+import Header from '@/sections/Header.astro';
+import Hero from '@/sections/Hero.astro';
+import LightSceneSection from '@/sections/LightSceneSection.astro';
+import MuseumLight from '@/sections/MuseumLight.astro';
+import MuseumProof from '@/sections/MuseumProof.astro';
+import Offer from '@/sections/Offer.astro';
+import PlannedRooms from '@/sections/PlannedRooms.astro';
+import Questions from '@/sections/Questions.astro';
+import RealLight from '@/sections/RealLight.astro';
+import SystemSteps from '@/sections/SystemSteps.astro';
+---
+
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <DocumentHead />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-archivo" preload />
+  </head>
+  <body>
+    <Ground tone="night">
+      <Header />
+    </Ground>
+    <main>
+      <Ground tone="night">
+        <Hero />
+        <MuseumLight />
+        <LightSceneSection scene="gallery" />
+        <MuseumProof />
+      </Ground>
+      <Dawn />
+      <Ground tone="warm">
+        <LightSceneSection scene="home" />
+        <RealLight />
+        <SystemSteps />
+        <Offer />
+        <Questions />
+        <PlannedRooms />
+      </Ground>
+    </main>
+    <Ground tone="warm">
+      <Footer />
+    </Ground>
+  </body>
+</html>

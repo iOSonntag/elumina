@@ -1,0 +1,338 @@
+/* The three presences a section may animate from outside: 1 is the plain picture. */
+@property --rail-laid {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --spot-seated {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --light-on {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* The state of a spot, written by buildSpotStyle; registered so it eases and travels. */
+@property --spot-position {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --spot-drop {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --pool-radius-across {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --pool-radius-along {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --pool-strength {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.light-stage-frame {
+  container-type: inline-size;
+  margin-inline: calc(-1 * var(--media-bleed));
+}
+
+/*
+ * Everything inside is laid out in metres times --meter. The stage stands as wide as its
+ * container and as high as the wall it shows, at most the cap a caller may set.
+ */
+.light-stage {
+  --meter: min(
+    100cqi / (var(--stage-rail-length) + 2 * var(--stage-margin)),
+    var(
+        --light-stage-max-block-size,
+        min(86svh, var(--stage-default-max-block-size))
+      ) /
+      (var(--stage-ceiling) + var(--stage-wall-height))
+  );
+  --stage-rail-left: calc(50cqi - var(--stage-rail-length) * var(--meter) / 2);
+  --stage-rail-top: calc(var(--stage-ceiling) * var(--meter));
+  /* The eye's exposure for the scene: the pool strength at which a core shows the wall's own white. */
+  --stage-light-exposure: 3.6;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  block-size: calc(
+    (var(--stage-ceiling) + var(--stage-wall-height)) * var(--meter)
+  );
+
+  /*
+   * The light map, as levels of grey: the ambient level, the pools added onto it (z-index 0),
+   * then tinted by the colour of the light and multiplied by the albedo, the wall and the art.
+   */
+  background-color: color(
+    srgb var(--ambient-light) var(--ambient-light) var(--ambient-light)
+  );
+}
+
+.light-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  background-color: var(--stage-light);
+}
+
+.light-stage-albedo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  mix-blend-mode: multiply;
+  background-color: var(--wall);
+}
+
+.light-stage-artwork {
+  position: absolute;
+  inset-inline-start: calc(
+    var(--stage-rail-left) +
+      (var(--artwork-position) - var(--artwork-width) / 2) * var(--meter)
+  );
+  inset-block-start: calc(
+    var(--stage-rail-top) + (var(--artwork-drop) - var(--artwork-height) / 2) *
+      var(--meter)
+  );
+  inline-size: calc(var(--artwork-width) * var(--meter));
+  block-size: calc(var(--artwork-height) * var(--meter));
+  border: calc(0.018 * var(--meter)) solid var(--rail-body);
+
+  /* The frame stands off the wall, so the light from above casts a short shadow under it. */
+  box-shadow: 0 calc(0.014 * var(--meter)) calc(0.03 * var(--meter))
+    color-mix(in srgb, var(--color-nacht) 55%, transparent);
+}
+
+.light-stage-artwork-image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.light-stage-rail {
+  position: absolute;
+  z-index: 4;
+  inset-inline-start: var(--stage-rail-left);
+  inset-block-start: calc(var(--stage-rail-top) - var(--rail-thickness) / 2);
+  inline-size: calc(var(--stage-rail-length) * var(--meter));
+  clip-path: inset(0 calc((1 - var(--rail-laid)) * 100%) 0 0);
+}
+
+/* A spot is no stacking context, so its pool adds into the light map and its body stands on top. */
+.light-stage-spot {
+  --spot-x: calc(var(--stage-rail-left) + var(--spot-position) * var(--meter));
+  --pool-y: calc(var(--stage-rail-top) + var(--spot-drop) * var(--meter));
+  --pool-across: calc(var(--pool-radius-across) * var(--meter));
+  --pool-along: calc(var(--pool-radius-along) * var(--meter));
+  --pool-graze: calc(
+    (var(--pool-radius-along) - var(--pool-radius-across)) * var(--meter)
+  );
+  --spot-incidence-cosine: calc(
+    var(--pool-radius-across) / var(--pool-radius-along)
+  );
+  --spot-incidence-sine: sqrt(1 - pow(var(--spot-incidence-cosine), 2));
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition-property:
+    --spot-position, --spot-drop, --pool-radius-across, --pool-radius-along,
+    --pool-strength;
+  transition-duration: var(--duration-magnet);
+  transition-timing-function: var(--ease-magnet);
+}
+
+/*
+ * The pool of a 30° spot: a hot core, a shoulder that falls to half at the beam's edge, and a
+ * faint spill that runs further down the wall the more the beam grazes it. The stops are levels
+ * already gamma-encoded, so the falloff reads as light does. A pool lifts the wall from the
+ * ambient level towards its own colour, so it adds what the ambient leaves. The stops are rgb(),
+ * because Firefox draws a hard rim where a gradient of color() fades to no alpha.
+ */
+.light-stage-pool {
+  --pool-level: calc(
+    var(--light-on) * (1 - var(--ambient-light)) *
+      pow(var(--pool-strength) * var(--stage-light-exposure), 0.4545)
+  );
+  --pool-light:
+    radial-gradient(
+      var(--pool-across) var(--pool-along) at var(--spot-x) var(--pool-y),
+      rgb(255 255 255) 0%,
+      rgb(255 255 255 / 0.97) 20%,
+      rgb(255 255 255 / 0.91) 40%,
+      rgb(255 255 255 / 0.83) 60%,
+      rgb(255 255 255 / 0.75) 75%,
+      rgb(255 255 255 / 0.64) 88%,
+      rgb(255 255 255 / 0.52) 97%,
+      rgb(255 255 255 / 0.38) 104%,
+      rgb(255 255 255 / 0.24) 112%,
+      rgb(255 255 255 / 0.13) 122%,
+      rgb(255 255 255 / 0.06) 136%,
+      rgb(255 255 255 / 0) 155%
+    ),
+    radial-gradient(
+      calc(var(--pool-across) * 2.1)
+        calc(var(--pool-along) * 2.1 + var(--pool-graze)) at var(--spot-x)
+        calc(var(--pool-y) + var(--pool-graze)),
+      rgb(255 255 255 / 0.16) 0%,
+      rgb(255 255 255 / 0.12) 35%,
+      rgb(255 255 255 / 0.07) 60%,
+      rgb(255 255 255 / 0.03) 80%,
+      rgb(255 255 255 / 0) 100%
+    );
+
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  mix-blend-mode: plus-lighter;
+}
+
+/*
+ * A level above 1 is light the wall cannot show brighter: two layers add up to twice the
+ * profile and clip, so a strong pool widens its white core instead of all fading alike.
+ */
+.light-stage-pool::before,
+.light-stage-pool::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+  background: var(--pool-light);
+}
+
+.light-stage-pool::before {
+  opacity: clamp(0, var(--pool-level), 1);
+}
+
+.light-stage-pool::after {
+  opacity: clamp(0, var(--pool-level) - 1, 1);
+}
+
+/* The faint beam the air between the spot and the wall scatters, added over everything it passes. */
+.light-stage-beam {
+  --beam-top: calc(var(--stage-rail-top) + 0.09 * var(--meter));
+
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  mix-blend-mode: plus-lighter;
+  opacity: calc(var(--light-on) * (1 - var(--ambient-light)));
+  filter: blur(calc(0.025 * var(--meter)));
+}
+
+.light-stage-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    calc(var(--spot-x) - 0.018 * var(--meter)) var(--beam-top),
+    calc(var(--spot-x) + 0.018 * var(--meter)) var(--beam-top),
+    calc(var(--spot-x) + var(--pool-across)) var(--pool-y),
+    calc(var(--spot-x) - var(--pool-across)) var(--pool-y)
+  );
+  background: linear-gradient(
+    to bottom,
+    transparent var(--stage-rail-top),
+    color-mix(in srgb, var(--stage-light) 7%, transparent) var(--beam-top),
+    color-mix(in srgb, var(--stage-light) 2%, transparent)
+      calc(var(--beam-top) + (var(--pool-y) - var(--beam-top)) * 0.4),
+    transparent calc(var(--beam-top) + (var(--pool-y) - var(--beam-top)) * 0.8)
+  );
+}
+
+/*
+ * The maker's spot from the front: a magnetic foot on the rail, a joint, a cylinder aimed down.
+ * It stands above every aim, so a press on a head takes the spot even where an aim reaches over it.
+ */
+.light-stage-spot-body {
+  position: absolute;
+  z-index: 6;
+  inset-inline-start: var(--spot-x);
+  inset-block-start: calc(var(--stage-rail-top) + var(--rail-thickness) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: calc(0.085 * var(--meter));
+  translate: -50% calc((1 - var(--spot-seated)) * 0.15 * var(--meter));
+  opacity: var(--spot-seated);
+}
+
+.light-stage-spot-foot {
+  inline-size: 100%;
+  block-size: calc(0.024 * var(--meter));
+  border-radius: 0 0 calc(0.012 * var(--meter)) calc(0.012 * var(--meter));
+  background-color: var(--rail-body);
+}
+
+.light-stage-spot-neck {
+  inline-size: calc(0.024 * var(--meter));
+  block-size: calc(0.022 * var(--meter));
+  background: linear-gradient(
+    to right,
+    var(--rail-body),
+    color-mix(in oklab, var(--rail-body) 86%, var(--ink)) 45%,
+    var(--rail-body)
+  );
+}
+
+/* Seen from the front, the cylinder shortens and shows more of its back end as it aims higher. */
+.light-stage-spot-head {
+  position: relative;
+  inline-size: calc(0.046 * var(--meter));
+  block-size: calc(
+    (0.1 * var(--spot-incidence-sine) + 0.046 * var(--spot-incidence-cosine)) *
+      var(--meter)
+  );
+  margin-block-start: calc(-0.006 * var(--meter));
+  border-radius: 50% / calc(0.023 * var(--spot-incidence-cosine) * var(--meter));
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--rail-body) 92%, var(--ink)),
+    var(--rail-body) 22%,
+    color-mix(in oklab, var(--rail-body) 82%, var(--ink)) 58%,
+    var(--rail-body) 82%,
+    color-mix(in oklab, var(--rail-body) 94%, var(--ink))
+  );
+}
+
+.light-stage-spot-head::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: calc(0.046 * var(--spot-incidence-cosine) * var(--meter));
+  border-radius: 50%;
+  background-color: color-mix(in oklab, var(--rail-body) 90%, var(--ink));
+}
+
+/* Where the beam's core falls: the handle and the focus of the light, drawn by the scene. */
+.light-stage-aim {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: var(--spot-x);
+  inset-block-start: var(--pool-y);
+  inline-size: max(var(--target-size), var(--pool-across) * 1.3);
+  block-size: max(var(--target-size), var(--pool-along) * 1.3);
+  border-radius: 50%;
+  translate: -50% -50%;
+}

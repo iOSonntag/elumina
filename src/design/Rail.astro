@@ -1,0 +1,27 @@
+<div class="rail" aria-hidden="true"></div>
+
+<style>
+  /* The real rail seen from the front: a flat body with a copper conductor along each long edge. */
+  .rail {
+    --conductor-inset: 1px;
+    --conductor-width: 1px;
+
+    inline-size: 100%;
+    block-size: var(--rail-thickness);
+    background:
+      linear-gradient(
+          to bottom,
+          transparent var(--conductor-inset),
+          var(--color-kupfer) var(--conductor-inset)
+            calc(var(--conductor-inset) + var(--conductor-width)),
+          transparent calc(var(--conductor-inset) + var(--conductor-width))
+            calc(100% - var(--conductor-inset) - var(--conductor-width)),
+          var(--color-kupfer)
+            calc(100% - var(--conductor-inset) - var(--conductor-width))
+            calc(100% - var(--conductor-inset)),
+          transparent calc(100% - var(--conductor-inset))
+        )
+        no-repeat,
+      var(--rail-body);
+  }
+</style>

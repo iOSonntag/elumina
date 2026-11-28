@@ -1,0 +1,175 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  beginnerSet,
+  offerHeading,
+  offerPartActionLabel,
+  offerPartGroups,
+  offerPartsHeading,
+  offerPartsLead,
+  offerPriceMissingText,
+  offerPriceNoteText,
+} from '@/content/offer';
+import ActionLink from '@/design/ActionLink.astro';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Photo from '@/design/Photo.astro';
+import Section from '@/design/Section.astro';
+import { buildProductUrl } from '@/shop/addresses';
+import Price from '@/shop/Price.astro';
+---
+
+<Section id={sectionIds.offer} heading={offerHeading}>
+  <div class="set">
+    <div class="set-text">
+      <h3>{beginnerSet.name}</h3>
+      <p class="set-description">{beginnerSet.text}</p>
+      <ObjectLabel
+        title={beginnerSet.contentsTitle}
+        lines={beginnerSet.lines}
+      />
+      <p class="set-price">
+        <Price
+          handle={beginnerSet.handle}
+          missingText={offerPriceMissingText}
+          noteText={offerPriceNoteText}
+        />
+      </p>
+      <ActionLink href={buildProductUrl(beginnerSet.handle)} emphasis="primary">
+        {beginnerSet.actionLabel}
+      </ActionLink>
+    </div>
+    <div class="set-photo">
+      <Photo
+        src={beginnerSet.photo.src}
+        alt={beginnerSet.photo.alt}
+        sizes="(min-width: 84rem) 47rem, (min-width: 64rem) 56vw, 100vw"
+      />
+    </div>
+  </div>
+
+  <div class="parts">
+    <h3>{offerPartsHeading}</h3>
+    <p class="parts-lead">{offerPartsLead}</p>
+    {offerPartGroups.map((group) => (
+      <div class="group">
+        <h4 class="group-name">{group.name}</h4>
+        <ul class="group-parts">
+          {group.parts.map((part) => (
+            <li class="part">
+              <ObjectLabel title={part.name} lines={part.lines}>
+                <p class="part-price">
+                  <Price
+                    handle={part.handle}
+                    missingText={offerPriceMissingText}
+                    noteText={offerPriceNoteText}
+                  />
+                </p>
+              </ObjectLabel>
+              <ActionLink href={buildProductUrl(part.handle)} emphasis="quiet">
+                {offerPartActionLabel}
+              </ActionLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</Section>
+
+<style>
+  /* On a phone the object comes before its label, as the hero shows the light before its words. */
+  .set {
+    display: grid;
+    grid-template-areas:
+      'photo'
+      'text';
+    row-gap: var(--space-7);
+  }
+
+  .set-photo {
+    grid-area: photo;
+  }
+
+  .set-text {
+    grid-area: text;
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    row-gap: var(--space-5);
+  }
+
+  .set-description {
+    font-size: var(--text-lead);
+    color: var(--ink-muted);
+  }
+
+  .set-price {
+    margin-block-start: var(--space-3);
+    font-size: var(--text-lead);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .parts {
+    margin-block-start: var(--space-10);
+  }
+
+  .parts-lead {
+    margin-block-start: var(--space-4);
+    color: var(--ink-muted);
+  }
+
+  .group {
+    display: grid;
+    row-gap: var(--space-5);
+    margin-block-start: var(--space-7);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  .group-name {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-weight: var(--weight-strong);
+  }
+
+  .group-parts {
+    display: grid;
+    gap: var(--space-7) var(--space-6);
+  }
+
+  .part {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    row-gap: var(--space-2);
+  }
+
+  .part-price {
+    margin-block-start: var(--space-2);
+    color: var(--ink);
+  }
+
+  @media (min-width: 48rem) {
+    .group-parts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .set {
+      grid-template-areas: 'text photo';
+      grid-template-columns: var(--columns-text-media);
+      column-gap: var(--space-8);
+      align-items: start;
+    }
+
+    .group {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+      column-gap: var(--space-8);
+    }
+
+    .group-parts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,103 @@
+---
+import { Image } from 'astro:assets';
+
+import Rail from '@/design/Rail.astro';
+import type { ColourTemperatureKelvin } from '@/product/facts';
+
+import type { LightStageDefinition } from './definition';
+
+import './light-stage.css';
+import { buildSpotStyle } from './model';
+import { stageGeometry } from './stage';
+import { validateStageSpots } from './validate-spots';
+
+type Props = {
+  definition: LightStageDefinition;
+};
+
+const DEFAULT_MAX_BLOCK_SIZE_REM = 46;
+// The root font size of the browser's default, which the image widths assume.
+const PIXELS_PER_REM = 16;
+
+// The largest metre the stage draws: its default height cap over the wall it shows.
+const maximumPixelsPerMeter =
+  (DEFAULT_MAX_BLOCK_SIZE_REM * PIXELS_PER_REM) /
+  (stageGeometry.ceilingMeters + stageGeometry.wallHeightMeters);
+const minimumWindowMeters =
+  stageGeometry.railLengthMeters + 2 * stageGeometry.sideMarginMeters;
+
+const lightColoursByKelvin: Record<ColourTemperatureKelvin, string> = {
+  4000: 'var(--color-4000k)',
+  2700: 'var(--color-2700k)',
+};
+
+validateStageSpots(Astro.props.definition.spots);
+
+const stageStyle = {
+  '--stage-light':
+    lightColoursByKelvin[Astro.props.definition.colourTemperatureKelvin],
+  '--stage-rail-length': String(stageGeometry.railLengthMeters),
+  '--stage-wall-height': String(stageGeometry.wallHeightMeters),
+  '--stage-ceiling': String(stageGeometry.ceilingMeters),
+  '--stage-margin': String(stageGeometry.sideMarginMeters),
+  '--stage-default-max-block-size': `${String(DEFAULT_MAX_BLOCK_SIZE_REM)}rem`,
+};
+
+const buildArtworkImageWidths = (widthMeters: number): number[] => {
+  return [0.5, 1, 2].map((density) =>
+    Math.round(widthMeters * maximumPixelsPerMeter * density),
+  );
+};
+
+const buildArtworkImageSizes = (widthMeters: number): string => {
+  const largestPixels = Math.round(widthMeters * maximumPixelsPerMeter);
+  const viewportShare = ((widthMeters / minimumWindowMeters) * 100).toFixed(1);
+
+  return `min(${String(largestPixels)}px, ${viewportShare}vw)`;
+};
+---
+
+<div class="light-stage-frame">
+  <div class="light-stage" style={stageStyle}>
+    <div class="light-stage-albedo">
+      {Astro.props.definition.artworks.map((artwork) => (
+        <div
+          class="light-stage-artwork"
+          style={{
+            '--artwork-position': String(artwork.centrePositionMeters),
+            '--artwork-drop': String(artwork.centreDropMeters),
+            '--artwork-width': String(artwork.widthMeters),
+            '--artwork-height': String(artwork.heightMeters),
+          }}
+        >
+          <Image
+            class="light-stage-artwork-image"
+            src={artwork.image}
+            alt={artwork.alt}
+            widths={buildArtworkImageWidths(artwork.widthMeters)}
+            sizes={buildArtworkImageSizes(artwork.widthMeters)}
+          />
+        </div>
+      ))}
+    </div>
+    <div class="light-stage-rail">
+      <Rail />
+    </div>
+    {Astro.props.definition.spots.map((spot) => (
+      <div
+        class="light-stage-spot"
+        data-spot-name={spot.name}
+        style={buildSpotStyle(spot.placement, stageGeometry)}
+      >
+        <div class="light-stage-pool" />
+        <div class="light-stage-beam" />
+        <div class="light-stage-spot-body">
+          <div class="light-stage-spot-foot" />
+          <div class="light-stage-spot-neck" />
+          <div class="light-stage-spot-head" />
+        </div>
+        <div class="light-stage-aim" />
+      </div>
+    ))}
+  </div>
+</div>

@@ -1,0 +1,79 @@
+---
+import {
+  companyName,
+  legalLinks,
+  legalNavigationLabel,
+  shopNote,
+} from '@/content/footer';
+import ActionLink from '@/design/ActionLink.astro';
+import Wordmark from '@/design/Wordmark.astro';
+---
+
+<footer class="footer">
+  <div class="frame">
+    <div class="maker">
+      <Wordmark />
+      <p class="company">{companyName}</p>
+    </div>
+    <p class="shop-note">
+      {shopNote.beforeLink}{' '}
+      <a href={shopNote.link.href}>{shopNote.link.label}</a>
+      {shopNote.afterLink}
+    </p>
+    <nav aria-label={legalNavigationLabel}>
+      <ul class="legal">
+        {legalLinks.map((link) => (
+          <li>
+            <ActionLink href={link.href} emphasis="quiet">
+              {link.label}
+            </ActionLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-block: var(--space-8) var(--space-7);
+    padding-inline: var(--gutter);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .frame {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+    max-inline-size: var(--content-width);
+    margin-inline: auto;
+    padding-block-start: var(--space-6);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  .company,
+  .shop-note {
+    color: var(--ink-muted);
+  }
+
+  .company {
+    margin-block-start: var(--space-3);
+  }
+
+  .shop-note a {
+    color: var(--ink);
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+  }
+
+  @media (min-width: 64rem) {
+    .frame {
+      grid-template-columns: auto 1fr auto;
+      align-items: baseline;
+    }
+  }
+</style>

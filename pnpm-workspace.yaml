@@ -1,0 +1,2 @@
+# Every peer stands in package.json, so an optional peer, such as the ESLint 9 build of jsx-a11y, is never pulled in.
+autoInstallPeers: false

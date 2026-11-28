@@ -1,0 +1,86 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  museumProofCredit,
+  museumProofHeading,
+  museumProofLightFact,
+  museumProofLink,
+  museumProofStatement,
+  museumProofVideo,
+} from '@/content/museum-proof';
+import ActionLink from '@/design/ActionLink.astro';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+
+const descriptionId = `${sectionIds.museumProof}-video-description`;
+---
+
+<Section id={sectionIds.museumProof} heading={museumProofHeading}>
+  <p class="statement">{museumProofStatement}</p>
+  <p class="credit">{museumProofCredit}</p>
+  <div class="fact">
+    <ObjectLabel
+      title={museumProofLightFact.title}
+      lines={museumProofLightFact.lines}
+    />
+  </div>
+  <div class="link">
+    <ActionLink href={museumProofLink.href} emphasis="quiet">
+      {museumProofLink.label}
+    </ActionLink>
+  </div>
+  <figure slot="media" class="film">
+    <video
+      class="video"
+      src={museumProofVideo.src}
+      poster={museumProofVideo.poster.src}
+      width={museumProofVideo.poster.width}
+      height={museumProofVideo.poster.height}
+      controls
+      muted
+      playsinline
+      preload="none"
+      aria-describedby={descriptionId}
+    ></video>
+    <figcaption id={descriptionId}>{museumProofVideo.description}</figcaption>
+  </figure>
+</Section>
+
+<style>
+  .statement {
+    font-size: var(--text-lead);
+  }
+
+  .credit {
+    margin-block-start: var(--space-5);
+    color: var(--ink-muted);
+  }
+
+  .fact {
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  .link {
+    margin-block-start: var(--space-6);
+  }
+
+  .film {
+    display: grid;
+    row-gap: var(--space-4);
+    max-inline-size: var(--portrait-media-width);
+    margin: var(--space-8) 0 0;
+  }
+
+  .video {
+    inline-size: 100%;
+    background-color: var(--ground-raised);
+  }
+
+  @media (min-width: 64rem) {
+    .film {
+      margin-block-start: 0;
+    }
+  }
+</style>

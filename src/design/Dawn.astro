@@ -1,0 +1,114 @@
+<div class="dawn" aria-hidden="true"></div>
+
+<style>
+  /*
+   * Nacht eases into 2700 K along a smoothstep in seven steps, flat at both ends so no seam shows.
+   * Scrolled, a veil raises one colour across the viewport like a dimmer, and turns transparent
+   * where the plain style below it is 2700 K from edge to edge.
+   */
+  .dawn {
+    --warming-length: 100svh;
+    --warming-end: calc(100% - 100svh);
+    --dawn-step-1: color-mix(
+      in oklab,
+      var(--color-2700k) 4.3%,
+      var(--color-nacht)
+    );
+    --dawn-step-2: color-mix(
+      in oklab,
+      var(--color-2700k) 15.6%,
+      var(--color-nacht)
+    );
+    --dawn-step-3: color-mix(
+      in oklab,
+      var(--color-2700k) 31.6%,
+      var(--color-nacht)
+    );
+    --dawn-step-4: color-mix(
+      in oklab,
+      var(--color-2700k) 50%,
+      var(--color-nacht)
+    );
+    --dawn-step-5: color-mix(
+      in oklab,
+      var(--color-2700k) 68.4%,
+      var(--color-nacht)
+    );
+    --dawn-step-6: color-mix(
+      in oklab,
+      var(--color-2700k) 84.4%,
+      var(--color-nacht)
+    );
+    --dawn-step-7: color-mix(
+      in oklab,
+      var(--color-2700k) 95.7%,
+      var(--color-nacht)
+    );
+
+    position: relative;
+    block-size: calc(var(--warming-length) + 100svh);
+    background-image: linear-gradient(
+      in oklab to bottom,
+      var(--color-nacht) 0,
+      var(--dawn-step-1) calc(var(--warming-end) * 0.125),
+      var(--dawn-step-2) calc(var(--warming-end) * 0.25),
+      var(--dawn-step-3) calc(var(--warming-end) * 0.375),
+      var(--dawn-step-4) calc(var(--warming-end) * 0.5),
+      var(--dawn-step-5) calc(var(--warming-end) * 0.625),
+      var(--dawn-step-6) calc(var(--warming-end) * 0.75),
+      var(--dawn-step-7) calc(var(--warming-end) * 0.875),
+      var(--color-2700k) var(--warming-end)
+    );
+  }
+
+  .dawn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    animation: dawn-warming linear both;
+    animation-timeline: view();
+    animation-range: contain 0% contain 100%;
+  }
+
+  @keyframes dawn-warming {
+    from {
+      background-color: var(--color-nacht);
+    }
+
+    12.5% {
+      background-color: var(--dawn-step-1);
+    }
+
+    25% {
+      background-color: var(--dawn-step-2);
+    }
+
+    37.5% {
+      background-color: var(--dawn-step-3);
+    }
+
+    50% {
+      background-color: var(--dawn-step-4);
+    }
+
+    62.5% {
+      background-color: var(--dawn-step-5);
+    }
+
+    75% {
+      background-color: var(--dawn-step-6);
+    }
+
+    87.5% {
+      background-color: var(--dawn-step-7);
+    }
+
+    99.9% {
+      background-color: var(--color-2700k);
+    }
+
+    to {
+      background-color: transparent;
+    }
+  }
+</style>

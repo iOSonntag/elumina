@@ -1,0 +1,46 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+
+type Props = {
+  src: ImageMetadata;
+  alt: string;
+  // The rendered widths the layout gives the photo, from which the browser picks a step of the ladder.
+  sizes: string;
+  caption?: string;
+  // The one photo of the first screen loads at once; every other one waits until it nears the view.
+  isPriority?: boolean;
+};
+
+const widthLadderPixels = [480, 720, 960, 1280, 1600, 2048];
+const srcsetWidthsPixels = widthLadderPixels.filter(
+  (widthPixels) => widthPixels <= Astro.props.src.width,
+);
+const aspectRatio = `${String(Astro.props.src.width)} / ${String(Astro.props.src.height)}`;
+---
+
+<figure class="photo">
+  <Picture
+    src={Astro.props.src}
+    alt={Astro.props.alt}
+    formats={['avif', 'webp']}
+    widths={srcsetWidthsPixels}
+    sizes={Astro.props.sizes}
+    priority={Astro.props.isPriority === true}
+    style={`--photo-aspect-ratio: ${aspectRatio}`}
+  />
+  {Astro.props.caption !== undefined && (
+    <figcaption>{Astro.props.caption}</figcaption>
+  )}
+</figure>
+
+<style>
+  .photo :global(img) {
+    inline-size: 100%;
+    aspect-ratio: var(--photo-aspect-ratio);
+  }
+
+  figcaption {
+    margin-block-start: var(--space-3);
+  }
+</style>

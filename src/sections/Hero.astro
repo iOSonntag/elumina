@@ -1,0 +1,151 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  heroFacts,
+  heroFactsLabel,
+  heroHeading,
+  heroLead,
+  heroPhoto,
+  heroPrimaryAction,
+  heroQuietAction,
+} from '@/content/hero';
+import ActionLink from '@/design/ActionLink.astro';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Photo from '@/design/Photo.astro';
+import Section from '@/design/Section.astro';
+---
+
+<Section id={sectionIds.hero} heading={heroHeading} isPageHeading>
+  <div class="stage">
+    <p class="lead">{heroLead}</p>
+    <div class="actions">
+      <ActionLink href={heroPrimaryAction.href} emphasis="primary">
+        {heroPrimaryAction.label}
+      </ActionLink>
+      <ActionLink href={heroQuietAction.href} emphasis="quiet">
+        {heroQuietAction.label}
+      </ActionLink>
+    </div>
+    <div class="light">
+      <Photo
+        src={heroPhoto.src}
+        alt={heroPhoto.alt}
+        sizes="(min-width: 64rem) min(58vw, 49rem), 100vw"
+        isPriority
+      />
+    </div>
+    <ul class="facts" aria-label={heroFactsLabel}>
+      {heroFacts.map((fact) => (
+        <li>
+          <ObjectLabel title={fact.name} lines={[fact.text]} />
+        </li>
+      ))}
+    </ul>
+  </div>
+</Section>
+
+<style>
+  /* On a phone the light comes right under the headline, before a word of explanation. */
+  .stage {
+    display: grid;
+    grid-template-areas:
+      'light'
+      'lead'
+      'actions'
+      'facts';
+  }
+
+  .lead {
+    grid-area: lead;
+    margin-block-start: var(--space-6);
+    font-size: var(--text-lead);
+  }
+
+  .actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-block-start: var(--space-6);
+  }
+
+  /*
+   * The maker's photo is dark at its edges but not black. An alpha mask lets its edges fall off into
+   * Nacht the way light falls off, and leaves the colour of every pixel as the photo holds it.
+   */
+  .light {
+    --falloff-vertical: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(0 0 0 / 0.22) 7%,
+      rgb(0 0 0 / 0.58) 15%,
+      rgb(0 0 0 / 0.88) 23%,
+      black 30%,
+      black 70%,
+      rgb(0 0 0 / 0.75) 80%,
+      rgb(0 0 0 / 0.35) 90%,
+      transparent
+    );
+    --falloff-horizontal: linear-gradient(
+      to right,
+      transparent,
+      rgb(0 0 0 / 0.25) 7%,
+      rgb(0 0 0 / 0.6) 15%,
+      rgb(0 0 0 / 0.88) 23%,
+      black 30%,
+      black 84%,
+      rgb(0 0 0 / 0.6) 93%,
+      transparent
+    );
+
+    grid-area: light;
+    margin-inline: calc(-1 * var(--media-bleed));
+    /* On a phone the photo runs from edge to edge of the screen, so only its top and bottom fall off. */
+    mask-image: var(--falloff-vertical);
+    animation: hero-dim-up var(--duration-dim) var(--ease-light) both;
+  }
+
+  @keyframes hero-dim-up {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .facts {
+    grid-area: facts;
+    display: grid;
+    row-gap: var(--space-4);
+    margin-block-start: var(--space-7);
+  }
+
+  .facts li {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  @media (min-width: 64rem) {
+    .stage {
+      grid-template-areas:
+        'lead light'
+        'actions light'
+        'facts light';
+      grid-template-columns: var(--columns-text-media);
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--space-8);
+    }
+
+    .lead {
+      margin-block-start: 0;
+    }
+
+    .light {
+      mask-image: var(--falloff-horizontal), var(--falloff-vertical);
+      mask-composite: intersect;
+    }
+
+    .facts {
+      align-self: end;
+    }
+  }
+</style>

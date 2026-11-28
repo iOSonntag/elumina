@@ -1,0 +1,208 @@
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  systemLimits,
+  systemLimitsHeading,
+  systemManualLink,
+  systemStage,
+  systemSteps,
+  systemStepsHeading,
+  systemStepsLead,
+} from '@/content/system-steps';
+import ActionLink from '@/design/ActionLink.astro';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+import LightStage from '@/light-scene/LightStage.astro';
+
+const formatStepNumber = (index: number): string => {
+  return String(index + 1).padStart(2, '0');
+};
+---
+
+<Section id={sectionIds.systemSteps} heading={systemStepsHeading}>
+  <p class="lead">{systemStepsLead}</p>
+  <div class="assembly">
+    <div class="stage" aria-hidden="true">
+      <LightStage definition={systemStage} />
+    </div>
+    <ol class="steps">
+      {systemSteps.map((step, index) => (
+        <li class="step" style={{ '--step-index': String(index) }}>
+          <div class="step-text">
+            <p class="step-number" aria-hidden="true">
+              {formatStepNumber(index)}
+            </p>
+            <h3 class="step-name">{step.name}</h3>
+            <p class="step-description">{step.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <h3 class="limits-heading">{systemLimitsHeading}</h3>
+  <ul class="limits">
+    {systemLimits.map((limit) => (
+      <li class="limit">
+        <ObjectLabel title={limit.title} lines={limit.lines} />
+      </li>
+    ))}
+  </ul>
+  <div class="manual">
+    <ActionLink href={systemManualLink.href} emphasis="quiet">
+      {systemManualLink.label}
+    </ActionLink>
+  </div>
+</Section>
+
+<style>
+  .lead {
+    font-size: var(--text-lead);
+    color: var(--ink-muted);
+  }
+
+  /*
+   * The stage stays in view while the steps pass it. Step i stands at the reader's eye at the
+   * offset --first-step-focus + i × --step-size of the block's cover range; its moment runs over
+   * the half step before that, and the step and its picture both read it, so they arrive together.
+   */
+  .assembly {
+    --step-size: calc(56svh - 2rem);
+    --first-step-focus: 100svh;
+    --step-moment-start: calc(var(--first-step-focus) - 0.5 * var(--step-size));
+    --step-moment-end: calc(var(--first-step-focus) - 0.1 * var(--step-size));
+
+    display: grid;
+    margin-block-start: var(--space-7);
+    view-timeline-name: --system-assembly;
+  }
+
+  .stage {
+    --light-stage-max-block-size: 44svh;
+
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block: var(--space-4);
+    background-color: var(--ground);
+    animation:
+      system-rail-laid auto linear both,
+      system-spot-seated auto var(--ease-magnet) both,
+      system-light-on auto var(--ease-light) both;
+    animation-timeline: --system-assembly;
+    animation-range:
+      cover calc(var(--step-moment-start) + 0 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 0 * var(--step-size)),
+      cover calc(var(--step-moment-start) + 1 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 1 * var(--step-size)),
+      cover calc(var(--step-moment-start) + 2 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 2 * var(--step-size));
+  }
+
+  @keyframes system-rail-laid {
+    from {
+      --rail-laid: 0;
+    }
+  }
+
+  @keyframes system-spot-seated {
+    from {
+      --spot-seated: 0;
+    }
+  }
+
+  @keyframes system-light-on {
+    from {
+      --light-on: 0;
+    }
+  }
+
+  .step {
+    display: grid;
+    align-content: center;
+    min-block-size: var(--step-size);
+  }
+
+  .step-text {
+    padding-block-start: var(--space-4);
+    border-block-start: var(--rule-width) solid var(--ink);
+    animation: system-step-lit auto linear both;
+    animation-timeline: --system-assembly;
+    animation-range: cover
+      calc(var(--step-moment-start) + var(--step-index) * var(--step-size))
+      cover calc(var(--step-moment-end) + var(--step-index) * var(--step-size));
+  }
+
+  /* A step waits in the muted ink, which still reads, until the stage shows it. */
+  @keyframes system-step-lit {
+    from {
+      border-block-start-color: var(--line);
+      color: var(--ink-muted);
+    }
+  }
+
+  .step-number {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step-name {
+    margin-block-start: var(--space-2);
+  }
+
+  .step-description {
+    margin-block-start: var(--space-3);
+  }
+
+  .limits-heading {
+    margin-block-start: var(--space-8);
+  }
+
+  .limits {
+    display: grid;
+    gap: var(--space-5);
+    margin-block-start: var(--space-5);
+  }
+
+  .limit {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  .manual {
+    margin-block-start: var(--space-6);
+  }
+
+  @media (min-width: 56rem) {
+    .limits {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-7);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .assembly {
+      --step-size: 60svh;
+      --first-step-focus: calc(50svh + 0.5 * var(--step-size));
+
+      grid-template-columns: var(--columns-text-media);
+      column-gap: var(--space-8);
+      align-items: start;
+      padding-block-end: 20svh;
+    }
+
+    .stage {
+      --light-stage-max-block-size: min(70svh, 40rem);
+
+      grid-column: 2;
+      grid-row: 1;
+      inset-block-start: calc(50svh - var(--light-stage-max-block-size) / 2);
+      padding-block: 0;
+    }
+
+    .steps {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+</style>

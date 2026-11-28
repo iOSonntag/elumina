@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": [
+    "src/product/**/*.ts",
+    "src/light-scene/model.ts",
+    "src/light-scene/stage.ts",
+    "src/shop/price.ts",
+    "src/shop/addresses.ts"
+  ]
+}
