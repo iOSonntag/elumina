@@ -13,12 +13,23 @@ import LightScene from '@/light-scene/LightScene.astro';
 <Section id={sectionIds.homeScene} heading={homeSceneHeading}>
   <p class="lead">{homeSceneLead}</p>
   <p class="text">{homeSceneText}</p>
-  <div slot="media">
+  <div slot="media" class="scene">
     <LightScene definition={homeScene} />
   </div>
 </Section>
 
 <style>
+  /* Stacked under the text, the wall runs from edge to edge of the screen. */
+  .scene {
+    --light-stage-bleed: var(--gutter);
+  }
+
+  @media (min-width: 64rem) {
+    .scene {
+      --light-stage-bleed: 0px;
+    }
+  }
+
   .lead {
     font-size: var(--text-lead);
   }

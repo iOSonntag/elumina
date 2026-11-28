@@ -165,9 +165,9 @@ const sceneStyle =
   }
 
   .labels {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4) var(--space-7);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--space-5) var(--space-6);
   }
 
   .caption {

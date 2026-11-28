@@ -28,12 +28,17 @@ import LightScene from '@/light-scene/LightScene.astro';
     color: var(--ink-muted);
   }
 
+  /* Stacked under the text, the wall runs from edge to edge of the screen. */
   .scene {
+    --light-stage-bleed: var(--gutter);
+
     margin-block-start: var(--space-7);
   }
 
   @media (min-width: 64rem) {
     .scene {
+      --light-stage-bleed: 0px;
+
       margin-block-start: 0;
     }
   }

@@ -48,8 +48,10 @@
   initial-value: 0;
 }
 
+/* A caller may run the stage past its column by --light-stage-bleed on each side, such as to the edges of a phone. */
 .light-stage-frame {
   container-type: inline-size;
+  margin-inline: calc(-1 * var(--light-stage-bleed, 0px));
 }
 
 /*
