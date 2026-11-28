@@ -174,12 +174,16 @@ export const buildModuleImportBlocks = <TModule extends string>(
       files: [`src/${module}/**`],
       rules: {
         'no-restricted-imports': buildModuleRestrictedImports(table, module),
-        // no-restricted-imports reads no import(), so a dynamic import would pass every edge.
+        // no-restricted-imports reads neither import() nor the type import('…'), so either would pass every edge.
         'no-restricted-syntax': [
           'error',
           {
             selector: 'ImportExpression',
             message: `${module} imports statically, since ${TABLE_NAME} holds no dynamic import().`,
+          },
+          {
+            selector: 'TSImportType',
+            message: `${module} names a type of another file by an import type declaration, which ${TABLE_NAME} reads.`,
           },
         ],
       },

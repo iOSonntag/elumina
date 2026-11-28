@@ -95,9 +95,14 @@ import { hero } from './hero-copy';
     expect(lintContentSource(source)).toEqual([]);
   });
 
-  test('refuses a dynamic import, which no-restricted-imports does not read', () => {
-    expect(
-      lintContentSource(`const price = await import('@/shop/price');`),
-    ).toEqual(['no-restricted-syntax']);
+  test.each([
+    ['a dynamic import', `const price = await import('@/shop/price');`],
+    [
+      'a type query of an import',
+      `type ParsePrices = typeof import('@/shop/price').parseShopPrices;`,
+    ],
+    ['an import type', `type Prices = import('@/shop/price').ShopPrices;`],
+  ])('refuses %s, which no-restricted-imports does not read', (_, source) => {
+    expect(lintContentSource(source)).toEqual(['no-restricted-syntax']);
   });
 });
