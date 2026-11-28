@@ -49,7 +49,7 @@ export const beamAngle = {
 
 export const luminousFlux: ProductFact = {
   name: 'Lichtstrom',
-  text: `ca.${NO_BREAK_SPACE}${formatFigureWithUnit('85', 'lm')} je Spot`,
+  text: `ca.${NO_BREAK_SPACE}${formatFigureWithUnit('85', 'lm')} je Spot, abhängig von Ausführung`,
 };
 
 export const powerPerSpot: ProductFact = {

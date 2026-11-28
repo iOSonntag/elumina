@@ -50,7 +50,8 @@ export const questions: Question[] = [
   {
     question: 'Wie hell ist ein Spot?',
     answer: [
-      `${luminousFlux.name}: ${luminousFlux.text}, bei ${powerPerSpot.text}. Das ist Akzentlicht, kein Raumlicht: Ein Spot zeigt ein Bild, eine Vase oder ein Regal, und dazwischen bleibt der Raum ruhiger.`,
+      `${luminousFlux.name}: ${luminousFlux.text}. ${powerPerSpot.name}: ${powerPerSpot.text}.`,
+      'Das ist Akzentlicht, kein Raumlicht: Ein Spot zeigt ein Bild, eine Vase oder ein Regal, und dazwischen bleibt der Raum ruhiger.',
     ],
   },
 ];
