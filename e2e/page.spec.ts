@@ -4,6 +4,7 @@ import { sectionIds } from '../src/content/anchors';
 import {
   CATALOGUE_DATA_URL,
   CURRENCY_WITNESS_DATA_URL,
+  SHOP_ORIGIN,
 } from '../src/shop/addresses';
 import {
   dragByPixels,
@@ -141,9 +142,7 @@ test('until the offer nears the viewport no request leaves the site, then exactl
     {
       name: 'shop_session',
       value: 'reader',
-      domain: 'www.magneticlight.shop',
-      path: '/',
-      secure: true,
+      url: SHOP_ORIGIN,
       sameSite: 'None',
     },
   ]);

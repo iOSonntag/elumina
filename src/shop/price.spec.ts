@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import { BEGINNER_SET_HANDLE } from './addresses';
 import { formatEuroCents, parseShopPrices } from './price';
 import {
   buildCatalogueBody,
   buildCatalogueProduct,
   buildCurrencyWitnessBody,
   euroWitnessBody,
+  realBeginnerSetProduct,
   realCatalogueBody,
   realCatalogueProducts,
+  realProductAmounts,
 } from './shop-answer-fixtures';
 
 const parseWithEuroWitness = (
@@ -23,16 +26,16 @@ const unreadableWitnesses: { name: string; witness: unknown }[] = [
   {
     name: 'the witness names another currency',
     witness: buildCurrencyWitnessBody({
-      handle: 'lightit-beginner-set',
-      price: '195.00',
+      handle: BEGINNER_SET_HANDLE,
+      price: realProductAmounts[BEGINNER_SET_HANDLE],
       currency: 'CHF',
     }),
   },
   {
     name: 'the witness names no currency',
     witness: buildCurrencyWitnessBody({
-      handle: 'lightit-beginner-set',
-      price: '195.00',
+      handle: BEGINNER_SET_HANDLE,
+      price: realProductAmounts[BEGINNER_SET_HANDLE],
       currency: null,
     }),
   },
@@ -40,14 +43,14 @@ const unreadableWitnesses: { name: string; witness: unknown }[] = [
     name: 'the witness names another product',
     witness: buildCurrencyWitnessBody({
       handle: 'spot-light-black',
-      price: '195.00',
+      price: realProductAmounts[BEGINNER_SET_HANDLE],
       currency: 'EUR',
     }),
   },
   {
     name: 'the two amounts of the Beginner Set differ',
     witness: buildCurrencyWitnessBody({
-      handle: 'lightit-beginner-set',
+      handle: BEGINNER_SET_HANDLE,
       price: '189.00',
       currency: 'EUR',
     }),
@@ -92,14 +95,14 @@ const unreadableCatalogues: { name: string; catalogue: unknown }[] = [
   {
     name: 'a product of the union has no variants',
     catalogue: buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       buildCatalogueProduct('spot-light-black', []),
     ]),
   },
   {
     name: 'a variant has no price',
     catalogue: buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       { handle: 'spot-light-black', variants: [{ title: 'Schwarz' }] },
     ]),
   },
@@ -107,7 +110,7 @@ const unreadableCatalogues: { name: string; catalogue: unknown }[] = [
     return {
       name: `one price is ${JSON.stringify(price)}`,
       catalogue: buildCatalogueBody([
-        buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+        realBeginnerSetProduct,
         buildCatalogueProduct('spot-light-black', [price]),
       ]),
     };
@@ -143,7 +146,7 @@ describe('parseShopPrices', () => {
 
   it('yields the other prices when the catalogue lacks one product', () => {
     const catalogue = buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       buildCatalogueProduct('spot-light-black', ['49.90']),
     ]);
 
@@ -155,7 +158,7 @@ describe('parseShopPrices', () => {
 
   it('ignores a product outside the union, whatever its variants hold', () => {
     const catalogue = buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       { handle: 'gutschein', variants: 'none' },
     ]);
 
@@ -166,7 +169,7 @@ describe('parseShopPrices', () => {
 
   it('leaves out a product whose variants differ in price, and keeps the others', () => {
     const catalogue = buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       buildCatalogueProduct('spot-light-black', ['49.90', '54.90']),
       buildCatalogueProduct('spot-light-white', ['49.90', '49.90']),
     ]);
@@ -179,7 +182,7 @@ describe('parseShopPrices', () => {
 
   it('parses an amount into integer cents without a float', () => {
     const catalogue = buildCatalogueBody([
-      buildCatalogueProduct('lightit-beginner-set', ['195.00']),
+      realBeginnerSetProduct,
       buildCatalogueProduct('spot-light-black', ['49.90']),
       buildCatalogueProduct('spot-light-white', ['0.10']),
       buildCatalogueProduct('einbaunetzteil-60w', ['10000.00']),

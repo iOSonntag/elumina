@@ -10,6 +10,7 @@ import {
   plugInSupplyPower,
   warmColourTemperature,
 } from '@/product/facts';
+import { BEGINNER_SET_HANDLE } from '@/shop/addresses';
 import type { ShopProductHandle } from '@/shop/addresses';
 
 type OfferPart = {
@@ -45,7 +46,7 @@ export const offerPriceMissingText = 'Preis im Shop';
 export const offerPriceNoteText = 'inkl. MwSt., zzgl. Versand';
 
 export const beginnerSet = {
-  handle: 'lightit-beginner-set',
+  handle: BEGINNER_SET_HANDLE,
   name: 'Beginner Set',
   text: 'Drei Lichtakzente auf einem Regal: Jeden Spot richtest du auf ein anderes Objekt. Räumst du um, versetzt du die Spots auf der Schiene und richtest sie neu aus.',
   contentsTitle: 'Im Set',

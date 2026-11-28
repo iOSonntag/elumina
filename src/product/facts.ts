@@ -1,4 +1,4 @@
-export type ProductFact = {
+type TitledProductFact = {
   name: string;
   text: string;
 };
@@ -15,13 +15,12 @@ export const formatFigureWithUnit = (figure: string, unit: string): string => {
 };
 
 // Each fact reads as the maker's site states it, with the qualifier it carries there.
-export const colourRendering: ProductFact = {
+export const colourRendering: TitledProductFact = {
   name: 'Farbwiedergabe',
   text: `CRI${NO_BREAK_SPACE}97 typisch (LED-Herstellerangabe)`,
 };
 
-export const redRendering: ProductFact = {
-  name: 'Rotwiedergabe',
+export const redRendering = {
   text: 'hoher R9-Wert (LED-Herstellerangabe)',
 };
 
@@ -29,7 +28,7 @@ export const warmColourTemperature = {
   name: 'Farbtemperatur',
   kelvin: WARM_COLOUR_TEMPERATURE_KELVIN,
   text: formatFigureWithUnit(String(WARM_COLOUR_TEMPERATURE_KELVIN), 'K'),
-} as const satisfies ProductFact & { kelvin: number };
+} as const satisfies TitledProductFact & { kelvin: number };
 
 const neutralColourTemperatureFigureText = formatFigureWithUnit(
   String(NEUTRAL_COLOUR_TEMPERATURE_KELVIN),
@@ -38,11 +37,10 @@ const neutralColourTemperatureFigureText = formatFigureWithUnit(
 
 // The shop sells 2700 K; 4000 K exists on request alone.
 export const neutralColourTemperature = {
-  name: 'Farbtemperatur auf Anfrage',
   kelvin: NEUTRAL_COLOUR_TEMPERATURE_KELVIN,
   figureText: neutralColourTemperatureFigureText,
   text: `${neutralColourTemperatureFigureText} auf Anfrage`,
-} as const satisfies ProductFact & { kelvin: number; figureText: string };
+} as const;
 
 export type ColourTemperatureKelvin =
   typeof warmColourTemperature.kelvin | typeof neutralColourTemperature.kelvin;
@@ -51,30 +49,28 @@ export const beamAngle = {
   name: 'Abstrahlwinkel',
   degrees: BEAM_ANGLE_DEGREES,
   text: `${String(BEAM_ANGLE_DEGREES)}° Standardoptik`,
-} as const satisfies ProductFact & { degrees: number };
+} as const satisfies TitledProductFact & { degrees: number };
 
-export const luminousFlux: ProductFact = {
+export const luminousFlux: TitledProductFact = {
   name: 'Lichtstrom',
   text: `ca.${NO_BREAK_SPACE}${formatFigureWithUnit('85', 'lm')} je Spot, abhängig von Ausführung`,
 };
 
-export const powerPerSpot: ProductFact = {
+export const powerPerSpot: TitledProductFact = {
   name: 'Leistung pro Spot',
   text: `ca.${NO_BREAK_SPACE}${formatFigureWithUnit('1,5', 'W')}`,
 };
 
-export const systemVoltage: ProductFact = {
+export const systemVoltage: TitledProductFact = {
   name: 'Systemspannung',
   text: formatFigureWithUnit('24', 'V'),
 };
 
-export const plugInSupplyPower: ProductFact = {
-  name: 'Leistung des Steckdosennetzteils',
+export const plugInSupplyPower = {
   text: formatFigureWithUnit('15', 'W'),
 };
 
-export const builtInSupplyPower: ProductFact = {
-  name: 'Leistung des Einbaunetzteils',
+export const builtInSupplyPower = {
   text: formatFigureWithUnit('60', 'W'),
 };
 
@@ -82,12 +78,10 @@ const BUILT_IN_SUPPLY_DIMMING_VOLTS = '0–10';
 
 // German joins a figure and its unit to the noun of a compound by hyphens, as in 0–10-V-Dimmer.
 export const builtInSupplyDimming = {
-  name: 'Dimmung des Einbaunetzteils',
   text: formatFigureWithUnit(BUILT_IN_SUPPLY_DIMMING_VOLTS, 'V'),
   compoundPrefix: `${BUILT_IN_SUPPLY_DIMMING_VOLTS}-V`,
-} as const satisfies ProductFact & { compoundPrefix: string };
+};
 
-export const ceilingSupplyDimming: ProductFact = {
-  name: 'Dimmung des Deckennetzteils',
+export const ceilingSupplyDimming = {
   text: 'nicht dimmbar',
 };

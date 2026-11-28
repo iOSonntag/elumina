@@ -62,12 +62,14 @@ const formatStepNumber = (index: number): string => {
 
   /*
    * The stage stays in view while the steps pass it. Step i stands at the reader's eye at the
-   * offset --first-step-focus + i × --step-size of the block's cover range; its moment of the
-   * stage runs over the half step before that, so a step and its picture arrive together.
+   * offset --first-step-focus + i × --step-size of the block's cover range; its moment runs over
+   * the half step before that, and the step and its picture both read it, so they arrive together.
    */
   .assembly {
     --step-size: calc(56svh - 2rem);
     --first-step-focus: 100svh;
+    --step-moment-start: calc(var(--first-step-focus) - 0.5 * var(--step-size));
+    --step-moment-end: calc(var(--first-step-focus) - 0.1 * var(--step-size));
 
     display: grid;
     margin-block-start: var(--space-7);
@@ -88,12 +90,12 @@ const formatStepNumber = (index: number): string => {
       system-light-on auto var(--ease-light) both;
     animation-timeline: --system-assembly;
     animation-range:
-      cover calc(var(--first-step-focus) - 0.5 * var(--step-size)) cover
-        calc(var(--first-step-focus) - 0.1 * var(--step-size)),
-      cover calc(var(--first-step-focus) + 0.5 * var(--step-size)) cover
-        calc(var(--first-step-focus) + 0.9 * var(--step-size)),
-      cover calc(var(--first-step-focus) + 1.5 * var(--step-size)) cover
-        calc(var(--first-step-focus) + 1.9 * var(--step-size));
+      cover calc(var(--step-moment-start) + 0 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 0 * var(--step-size)),
+      cover calc(var(--step-moment-start) + 1 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 1 * var(--step-size)),
+      cover calc(var(--step-moment-start) + 2 * var(--step-size)) cover
+        calc(var(--step-moment-end) + 2 * var(--step-size));
   }
 
   @keyframes system-rail-laid {
@@ -126,13 +128,8 @@ const formatStepNumber = (index: number): string => {
     animation: system-step-lit auto linear both;
     animation-timeline: --system-assembly;
     animation-range: cover
-      calc(
-        var(--first-step-focus) + (var(--step-index) - 0.5) * var(--step-size)
-      )
-      cover
-      calc(
-        var(--first-step-focus) + (var(--step-index) - 0.1) * var(--step-size)
-      );
+      calc(var(--step-moment-start) + var(--step-index) * var(--step-size))
+      cover calc(var(--step-moment-end) + var(--step-index) * var(--step-size));
   }
 
   /* A step waits in the muted ink, which still reads, until the stage shows it. */
