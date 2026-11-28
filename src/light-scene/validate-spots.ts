@@ -1,0 +1,73 @@
+import type { LightSceneDefinition, LightStageSpot } from './definition';
+import type { SpotPlacement } from './model';
+
+import { clampSpotPlacement } from './model';
+import { stageGeometry } from './stage';
+
+const formatPlacement = (placement: SpotPlacement): string => {
+  return `${String(placement.positionMeters)} m along the rail, ${String(placement.dropMeters)} m down the wall`;
+};
+
+const validateSpotPlacement = (params: {
+  spotName: string;
+  placement: SpotPlacement;
+  occupiedPositionsMeters: number[];
+}): void => {
+  const clampedPlacement = clampSpotPlacement({
+    placement: params.placement,
+    occupiedPositionsMeters: params.occupiedPositionsMeters,
+    geometry: stageGeometry,
+  });
+
+  if (
+    clampedPlacement.positionMeters !== params.placement.positionMeters ||
+    clampedPlacement.dropMeters !== params.placement.dropMeters
+  ) {
+    throw new Error(
+      `The spot "${params.spotName}" cannot sit at ${formatPlacement(params.placement)}: off the rail, outside the range of the drop, off the step of ${String(stageGeometry.stepMeters)} m, or within a spot's width of another. The nearest place it can sit is ${formatPlacement(clampedPlacement)}.`,
+    );
+  }
+};
+
+export const validateStageSpots = (spots: LightStageSpot[]): void => {
+  for (const spot of spots) {
+    const otherSpots = spots.filter((otherSpot) => otherSpot !== spot);
+
+    if (otherSpots.some((otherSpot) => otherSpot.name === spot.name)) {
+      throw new Error(
+        `Two spots of one light stage share the name "${spot.name}".`,
+      );
+    }
+
+    validateSpotPlacement({
+      spotName: spot.name,
+      placement: spot.placement,
+      occupiedPositionsMeters: otherSpots.map(
+        (otherSpot) => otherSpot.placement.positionMeters,
+      ),
+    });
+  }
+};
+
+export const validateTravelStart = (definition: LightSceneDefinition): void => {
+  if (definition.travelStartPositionMeters === null) {
+    return;
+  }
+
+  const [travellingSpot, ...otherSpots] = definition.spots;
+
+  if (travellingSpot === undefined || otherSpots.length > 0) {
+    throw new Error(
+      `A light scene travels by scroll with one spot, and this one has ${String(definition.spots.length)}.`,
+    );
+  }
+
+  validateSpotPlacement({
+    spotName: travellingSpot.name,
+    placement: {
+      positionMeters: definition.travelStartPositionMeters,
+      dropMeters: travellingSpot.placement.dropMeters,
+    },
+    occupiedPositionsMeters: [],
+  });
+};

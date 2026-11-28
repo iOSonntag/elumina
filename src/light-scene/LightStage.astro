@@ -1,0 +1,97 @@
+---
+import { Image } from 'astro:assets';
+
+import Rail from '@/design/Rail.astro';
+
+import type { LightStageDefinition } from './definition';
+
+import './light-stage.css';
+import { buildSpotStyle } from './model';
+import { stageGeometry } from './stage';
+import { validateStageSpots } from './validate-spots';
+
+type Props = {
+  definition: LightStageDefinition;
+};
+
+// The wall above the rail, and the least wall the stage shows beside each end of the rail.
+const CEILING_METERS = 0.1;
+const SIDE_MARGIN_METERS = 0.15;
+// The largest metre the stage draws: its default height cap (light-stage.css) over the wall it shows.
+const MAXIMUM_PIXELS_PER_METER = 368;
+const MINIMUM_WINDOW_METERS =
+  stageGeometry.railLengthMeters + 2 * SIDE_MARGIN_METERS;
+
+validateStageSpots(Astro.props.definition.spots);
+
+const stageStyle = {
+  '--stage-rail-length': String(stageGeometry.railLengthMeters),
+  '--stage-wall-height': String(stageGeometry.wallHeightMeters),
+  '--stage-ceiling': String(CEILING_METERS),
+  '--stage-margin': String(SIDE_MARGIN_METERS),
+};
+
+const buildArtworkImageWidths = (widthMeters: number): number[] => {
+  return [0.5, 1, 2].map((density) =>
+    Math.round(widthMeters * MAXIMUM_PIXELS_PER_METER * density),
+  );
+};
+
+const buildArtworkImageSizes = (widthMeters: number): string => {
+  const largestPixels = Math.round(widthMeters * MAXIMUM_PIXELS_PER_METER);
+  const viewportShare = ((widthMeters / MINIMUM_WINDOW_METERS) * 100).toFixed(
+    1,
+  );
+
+  return `min(${String(largestPixels)}px, ${viewportShare}vw)`;
+};
+---
+
+<div class="light-stage-frame">
+  <div
+    class="light-stage"
+    data-kelvin={Astro.props.definition.colourTemperatureKelvin}
+    style={stageStyle}
+  >
+    <div class="light-stage-albedo">
+      {Astro.props.definition.artworks.map((artwork) => (
+        <div
+          class="light-stage-artwork"
+          style={{
+            '--artwork-position': String(artwork.centrePositionMeters),
+            '--artwork-drop': String(artwork.centreDropMeters),
+            '--artwork-width': String(artwork.widthMeters),
+            '--artwork-height': String(artwork.heightMeters),
+          }}
+        >
+          <Image
+            class="light-stage-artwork-image"
+            src={artwork.image}
+            alt={artwork.alt}
+            widths={buildArtworkImageWidths(artwork.widthMeters)}
+            sizes={buildArtworkImageSizes(artwork.widthMeters)}
+          />
+        </div>
+      ))}
+    </div>
+    <div class="light-stage-rail">
+      <Rail />
+    </div>
+    {Astro.props.definition.spots.map((spot) => (
+      <div
+        class="light-stage-spot"
+        data-spot-name={spot.name}
+        style={buildSpotStyle(spot.placement, stageGeometry)}
+      >
+        <div class="light-stage-pool" />
+        <div class="light-stage-beam" />
+        <div class="light-stage-spot-body">
+          <div class="light-stage-spot-foot" />
+          <div class="light-stage-spot-neck" />
+          <div class="light-stage-spot-head" />
+        </div>
+        <div class="light-stage-aim" />
+      </div>
+    ))}
+  </div>
+</div>

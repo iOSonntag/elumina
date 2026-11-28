@@ -1,0 +1,179 @@
+---
+import ObjectLabel from '@/design/ObjectLabel.astro';
+
+import type { LightSceneDefinition } from './definition';
+
+import LightStage from './LightStage.astro';
+import { getSpotPlacementLimits } from './model';
+import { stageGeometry } from './stage';
+import { validateTravelStart } from './validate-spots';
+
+type Props = {
+  definition: LightSceneDefinition;
+};
+
+validateTravelStart(Astro.props.definition);
+
+const limits = getSpotPlacementLimits(stageGeometry);
+const travelStartPositionMeters =
+  Astro.props.definition.travelStartPositionMeters;
+const sceneStyle =
+  travelStartPositionMeters === null
+    ? null
+    : {
+        '--spot-travel-start-position': String(travelStartPositionMeters),
+      };
+---
+
+<light-scene
+  data-state={travelStartPositionMeters === null ? 'held' : 'travelling'}
+  style={sceneStyle}
+>
+  <figure class="scene">
+    <LightStage definition={Astro.props.definition} />
+    <div class="controls">
+      {Astro.props.definition.spots.map((spot) => (
+        <>
+          <label>
+            {spot.controlNames.position}
+            <input
+              type="range"
+              data-spot-name={spot.name}
+              data-axis="position"
+              min={limits.positionMeters.minimum}
+              max={limits.positionMeters.maximum}
+              step={stageGeometry.stepMeters}
+              value={spot.placement.positionMeters}
+              disabled
+            />
+          </label>
+          <label>
+            {spot.controlNames.drop}
+            <input
+              type="range"
+              data-spot-name={spot.name}
+              data-axis="drop"
+              min={limits.dropMeters.minimum}
+              max={limits.dropMeters.maximum}
+              step={stageGeometry.stepMeters}
+              value={spot.placement.dropMeters}
+              disabled
+            />
+          </label>
+        </>
+      ))}
+    </div>
+    {Astro.props.definition.artworks.length > 0 && (
+      <div class="labels">
+        {Astro.props.definition.artworks.map((artwork) => (
+          <ObjectLabel
+            title={artwork.credit.title}
+            lines={artwork.credit.lines}
+          />
+        ))}
+      </div>
+    )}
+    <figcaption class="caption">{Astro.props.definition.caption}</figcaption>
+  </figure>
+</light-scene>
+
+<script>
+  import { LightSceneElement } from './light-scene-element';
+
+  customElements.define('light-scene', LightSceneElement);
+</script>
+
+<style>
+  light-scene {
+    position: relative;
+    display: block;
+    view-timeline-name: --light-scene;
+  }
+
+  .scene {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+  }
+
+  /* Until the reader takes it, the spot travels by scroll to its place, home when the scene is centred. */
+  light-scene[data-state='travelling'] :global(.light-stage-spot) {
+    animation: light-scene-travel auto var(--ease-light) both;
+    animation-timeline: --light-scene;
+    animation-range: cover 0% cover 50%;
+  }
+
+  @keyframes light-scene-travel {
+    from {
+      --spot-position: var(--spot-travel-start-position);
+    }
+  }
+
+  light-scene :global(.light-stage-spot-body),
+  light-scene :global(.light-stage-aim) {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  /* Under the hand the spot follows close behind; a key or a lift-over settles with the full ease. */
+  light-scene :global(.light-stage-spot[data-dragging]) {
+    transition-duration: var(--duration-quick);
+  }
+
+  light-scene :global(.light-stage-spot[data-dragging]) :global(*) {
+    cursor: grabbing;
+  }
+
+  light-scene :global(.light-stage-spot-body) {
+    transition: filter var(--duration-quick) var(--ease-out);
+  }
+
+  light-scene :global(.light-stage-spot-body:hover) {
+    filter: brightness(1.35);
+  }
+
+  /* The foot and the head are small; the finger's target is not. */
+  light-scene :global(.light-stage-spot-body)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: max(44px, 100%);
+    block-size: max(44px, 100%);
+    translate: -50% -50%;
+  }
+
+  light-scene
+    :global(.light-stage-spot[data-focused-control='position'])
+    :global(.light-stage-spot-body),
+  light-scene
+    :global(.light-stage-spot[data-focused-control='drop'])
+    :global(.light-stage-aim) {
+    outline: var(--focus-width) solid var(--ink);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* The inputs hold the state and speak to assistive technology; the picture shows them. */
+  .controls {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-7);
+  }
+
+  .caption {
+    max-inline-size: var(--measure);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+</style>
