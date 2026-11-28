@@ -1,0 +1,31 @@
+---
+type Props = {
+  title: string;
+  lines: string[];
+};
+---
+
+<div class="object-label">
+  <p class="title">{Astro.props.title}</p>
+  {Astro.props.lines.map((line) => (
+    <p>{line}</p>
+  ))}
+  <slot />
+</div>
+
+<style>
+  .object-label {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  .object-label p {
+    margin: 0;
+  }
+
+  .title {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+</style>

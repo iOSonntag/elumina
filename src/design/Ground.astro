@@ -1,0 +1,62 @@
+---
+type Props = {
+  tone: 'night' | 'warm';
+};
+---
+
+<div class="ground" data-tone={Astro.props.tone}>
+  <slot />
+</div>
+
+<style>
+  .ground {
+    background-color: var(--ground);
+    color: var(--ink);
+  }
+
+  /* A gallery after closing, at 4000 K. */
+  .ground[data-tone='night'] {
+    color-scheme: dark;
+
+    --ground: var(--color-nacht);
+    --ground-raised: var(--color-depot);
+    --ink: var(--color-4000k);
+    --ink-muted: color-mix(
+      in oklab,
+      var(--color-4000k) 66%,
+      var(--color-nacht)
+    );
+    --line: color-mix(in oklab, var(--color-4000k) 18%, transparent);
+    --rail-body: var(--color-depot);
+    --rail-conductor: var(--color-kupfer);
+    --wall: color-mix(in oklab, var(--color-depot) 82%, var(--color-4000k));
+    --ambient-light: 0.07;
+  }
+
+  /* A room at home in the evening, at 2700 K. */
+  .ground[data-tone='warm'] {
+    color-scheme: light;
+
+    --ground: var(--color-2700k);
+    --ground-raised: color-mix(
+      in oklab,
+      var(--color-2700k) 93%,
+      var(--color-tinte)
+    );
+    --ink: var(--color-tinte);
+    --ink-muted: color-mix(
+      in oklab,
+      var(--color-tinte) 72%,
+      var(--color-2700k)
+    );
+    --line: color-mix(in oklab, var(--color-tinte) 18%, transparent);
+    --rail-body: var(--color-schiene-weiss);
+    --rail-conductor: var(--color-kupfer);
+    --wall: color-mix(
+      in oklab,
+      var(--color-schiene-weiss) 92%,
+      var(--color-tinte)
+    );
+    --ambient-light: 0.4;
+  }
+</style>

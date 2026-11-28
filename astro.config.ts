@@ -1,6 +1,6 @@
 import { defineConfig, fontProviders } from 'astro/config';
 
-const SHOP_ORIGIN = 'https://www.magneticlight.shop';
+import { SHOP_ORIGIN } from './src/shop/addresses.ts';
 
 export default defineConfig({
   output: 'static',

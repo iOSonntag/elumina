@@ -1,5 +1,23 @@
 ---
 import { Font } from 'astro:assets';
+
+import '@/design/tokens.css';
+import '@/design/base.css';
+
+import Dawn from '@/design/Dawn.astro';
+import Ground from '@/design/Ground.astro';
+import Footer from '@/sections/Footer.astro';
+import GalleryScene from '@/sections/GalleryScene.astro';
+import Header from '@/sections/Header.astro';
+import Hero from '@/sections/Hero.astro';
+import HomeScene from '@/sections/HomeScene.astro';
+import MuseumLight from '@/sections/MuseumLight.astro';
+import MuseumProof from '@/sections/MuseumProof.astro';
+import Offer from '@/sections/Offer.astro';
+import PlannedRooms from '@/sections/PlannedRooms.astro';
+import Questions from '@/sections/Questions.astro';
+import RealLight from '@/sections/RealLight.astro';
+import SystemSteps from '@/sections/SystemSteps.astro';
 ---
 
 <html lang="de">
@@ -10,6 +28,28 @@ import { Font } from 'astro:assets';
     <Font cssVariable="--font-archivo" preload />
   </head>
   <body>
-    <p>Elumina, die magnetische Lichtschiene, entsteht hier.</p>
+    <Ground tone="night">
+      <Header />
+    </Ground>
+    <main>
+      <Ground tone="night">
+        <Hero />
+        <MuseumLight />
+        <GalleryScene />
+        <MuseumProof />
+      </Ground>
+      <Dawn />
+      <Ground tone="warm">
+        <HomeScene />
+        <RealLight />
+        <SystemSteps />
+        <Offer />
+        <Questions />
+        <PlannedRooms />
+      </Ground>
+    </main>
+    <Ground tone="warm">
+      <Footer />
+    </Ground>
   </body>
 </html>

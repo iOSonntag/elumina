@@ -1,0 +1,17 @@
+<div class="rail" aria-hidden="true"></div>
+
+<style>
+  .rail {
+    block-size: var(--rail-thickness);
+    background:
+      linear-gradient(
+        to bottom,
+        transparent 22%,
+        var(--rail-conductor) 22% 36%,
+        transparent 36% 64%,
+        var(--rail-conductor) 64% 78%,
+        transparent 78%
+      ),
+      var(--rail-body);
+  }
+</style>

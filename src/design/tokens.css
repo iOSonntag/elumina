@@ -1,0 +1,81 @@
+@layer tokens, base;
+
+@layer tokens {
+  :root {
+    /* The only raw colours of the site. Every other colour is a role a ground sets from them. */
+    --color-nacht: #000000;
+    --color-depot: #16171a;
+    --color-4000k: #f3f5f6;
+    --color-2700k: #fff2de;
+    --color-tinte: #1a1917;
+    --color-kupfer: #c17a4a;
+    --color-schiene-weiss: #ffffff;
+
+    --font-family: var(--font-archivo), sans-serif;
+
+    --text-display: clamp(2.5rem, 1.1rem + 6.2vw, 7.25rem);
+    --text-heading: clamp(2rem, 1.35rem + 2.9vw, 4.25rem);
+    --text-subheading: clamp(1.375rem, 1.2rem + 0.75vw, 1.875rem);
+    --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+    --text-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+    --text-label: 0.875rem;
+
+    --weight-display: 300;
+    --weight-text: 400;
+    --weight-strong: 600;
+
+    /* The width axis of the typeface: a headline widens with the viewport. */
+    --stretch-display: 100%;
+    --stretch-text: 100%;
+
+    --leading-display: 1.02;
+    --leading-heading: 1.08;
+    --leading-text: 1.55;
+    --leading-label: 1.4;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+    --space-9: 6rem;
+    --space-10: 8rem;
+    --space-11: 12rem;
+    --space-section: clamp(6rem, 3.5rem + 11vw, 14rem);
+
+    --gutter: clamp(1.25rem, 0.25rem + 4.4vw, 4rem);
+    --content-width: 84rem;
+    --measure: 34rem;
+
+    --rail-thickness: 0.375rem;
+
+    --focus-width: 2px;
+    --focus-offset: 3px;
+
+    /* A dimmer: slow in, slow out. */
+    --ease-light: cubic-bezier(0.45, 0, 0.2, 1);
+    /* A magnet: a short snap with a trace of overshoot. */
+    --ease-magnet: cubic-bezier(0.3, 1.45, 0.45, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --duration-quick: 140ms;
+    --duration-magnet: 220ms;
+    --duration-medium: 360ms;
+    --duration-dim: 1800ms;
+  }
+
+  @media (min-width: 48rem) {
+    :root {
+      --stretch-display: 112%;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    :root {
+      --stretch-display: 125%;
+    }
+  }
+}

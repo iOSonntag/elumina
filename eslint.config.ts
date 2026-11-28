@@ -100,6 +100,10 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { projectService: false, project: true },
     },
+    rules: {
+      // The markup of a template has no type the rule can read, so an arrow that returns markup trips it.
+      '@typescript-eslint/no-unsafe-return': 'off',
+    },
   },
   {
     // The scripts of an .astro file are virtual files outside the project service.
