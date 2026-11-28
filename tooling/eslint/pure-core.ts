@@ -1,4 +1,4 @@
-import type { Linter, Rule, Scope } from 'eslint';
+import type { Linter, Rule, Scope, SourceCode } from 'eslint';
 
 const IMPURE_CORE_MESSAGE =
   'A core file of tsconfig.core.json is pure: its caller passes the time or the randomness in.';
@@ -29,13 +29,42 @@ const isValueReference = (reference: Scope.Reference): boolean => {
   return true;
 };
 
+// At run time a name an ambient declaration binds is the global of that name.
+const isAmbientVariable = (
+  variable: Scope.Variable,
+  sourceCode: SourceCode,
+): boolean => {
+  return (
+    variable.defs.length > 0 &&
+    variable.defs.every((definition) => {
+      return [
+        definition.node,
+        ...sourceCode.getAncestors(definition.node),
+      ].some((node) => {
+        return 'declare' in node && node.declare === true;
+      });
+    })
+  );
+};
+
 const collectGlobalReferences = (
+  sourceCode: SourceCode,
   globalScope: Scope.Scope,
 ): Scope.Reference[] => {
+  const ambientVariables = sourceCode.scopeManager.scopes.flatMap((scope) => {
+    return scope.variables.filter((variable) => {
+      return isAmbientVariable(variable, sourceCode);
+    });
+  });
+  const globalVariables = new Set([
+    ...globalScope.variables,
+    ...ambientVariables,
+  ]);
+
   // A global the scope knows holds its references; one it does not know passes through.
   return [
     ...globalScope.through,
-    ...globalScope.variables.flatMap((variable) => {
+    ...[...globalVariables].flatMap((variable) => {
       return variable.references;
     }),
   ];
@@ -46,9 +75,13 @@ const pureCoreGlobalsRule: Rule.RuleModule = {
   create: (context) => {
     return {
       'Program:exit': (program) => {
-        const globalScope = context.sourceCode.getScope(program);
+        const sourceCode = context.sourceCode;
+        const globalScope = sourceCode.getScope(program);
 
-        for (const reference of collectGlobalReferences(globalScope)) {
+        for (const reference of collectGlobalReferences(
+          sourceCode,
+          globalScope,
+        )) {
           const identifier = reference.identifier;
 
           if (
@@ -59,7 +92,7 @@ const pureCoreGlobalsRule: Rule.RuleModule = {
             continue;
           }
 
-          const erased = context.sourceCode
+          const erased = sourceCode
             .getAncestors(identifier)
             .some((ancestor) => {
               return ERASED_TYPE_NODE_TYPES.has(ancestor.type);
@@ -102,36 +135,52 @@ const impureMembers = [
   { object: 'Intl', property: 'DateTimeFormat' },
 ];
 
-// Each reaches code or state past the core: a module loaded at run time, the host, the Function constructor.
+// Each reaches state or code past the core: import.meta the host, constructor the Function constructor.
 const ESCAPE_SELECTORS = [
-  'ImportExpression',
   "MetaProperty[meta.name='import']",
   "MemberExpression[computed=false] > Identifier.property[name='constructor']",
   "Literal[value='constructor']",
   "TemplateElement[value.cooked='constructor']",
 ];
 
+// Under an id of its own, since a block that sets no-restricted-syntax replaces the selectors of every block before it.
+const pureCoreSyntaxRule: Rule.RuleModule = {
+  meta: { type: 'problem', schema: [] },
+  create: (context) => {
+    return Object.fromEntries(
+      [...globalReadSelectors, ...ESCAPE_SELECTORS].map((selector) => {
+        return [
+          selector,
+          (node: Rule.Node): void => {
+            context.report({ node: node, message: IMPURE_CORE_MESSAGE });
+          },
+        ];
+      }),
+    );
+  },
+};
+
 // What review holds: a key computed at run time, what another module's value carries, the local time zone and the default locale, and new Error().stack.
-// The imports of a core file stand in the module table of eslint.config.ts.
+// The imports of a core file, import() among them, stand in the module table of eslint.config.ts.
 export const buildPureCoreBlock = (coreFiles: string[]): Linter.Config => {
   return {
     name: 'elumina/pure-core',
     files: coreFiles,
     plugins: {
-      elumina: { rules: { 'pure-core-globals': pureCoreGlobalsRule } },
+      elumina: {
+        rules: {
+          'pure-core-globals': pureCoreGlobalsRule,
+          'pure-core-syntax': pureCoreSyntaxRule,
+        },
+      },
     },
     rules: {
       'elumina/pure-core-globals': 'error',
+      'elumina/pure-core-syntax': 'error',
       'no-restricted-properties': [
         'error',
         ...impureMembers.map((member) => {
           return { ...member, message: IMPURE_CORE_MESSAGE };
-        }),
-      ],
-      'no-restricted-syntax': [
-        'error',
-        ...[...globalReadSelectors, ...ESCAPE_SELECTORS].map((selector) => {
-          return { selector: selector, message: IMPURE_CORE_MESSAGE };
         }),
       ],
     },

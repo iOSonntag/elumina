@@ -6,7 +6,7 @@ import { buildPureCoreBlock } from './pure-core.ts';
 
 const CORE_FILE = 'src/core/model.ts';
 
-// In the order of eslint.config.ts, whose later block replaces a rule an earlier one sets.
+// With the blocks of the module table, which hold the import() of a core file.
 const coreBlocks = [
   ...buildModuleImportBlocks({ core: { surface: 'every-file', imports: [] } }),
   buildPureCoreBlock([CORE_FILE]),
@@ -21,6 +21,7 @@ const lintCoreSource = (source: string): string[] => {
 };
 
 const GLOBALS_RULE = 'elumina/pure-core-globals';
+const SYNTAX_RULE = 'elumina/pure-core-syntax';
 
 describe('buildPureCoreBlock', () => {
   test.each([
@@ -37,26 +38,31 @@ describe('buildPureCoreBlock', () => {
     ["const nowMs = Function('return Date.now()')();", [GLOBALS_RULE]],
     ['const id = crypto.randomUUID();', [GLOBALS_RULE]],
     ['const share = globalThis.Math.random();', [GLOBALS_RULE]],
-    ['const share = Math.random();', ['no-restricted-properties']],
     [
-      'const { random } = Math;',
-      ['no-restricted-properties', 'no-restricted-syntax'],
+      'declare const Date: DateConstructor; const nowMs = Date.now();',
+      [GLOBALS_RULE],
     ],
     [
+      'declare function readClock(): number; const nowMs = readClock();',
+      [GLOBALS_RULE],
+    ],
+    ['const share = Math.random();', ['no-restricted-properties']],
+    ['const { random } = Math;', [SYNTAX_RULE, 'no-restricted-properties']],
+    [
       "const share = Math['random']();",
-      ['no-restricted-properties', 'no-restricted-syntax'],
+      [SYNTAX_RULE, 'no-restricted-properties'],
     ],
     [
       "const todayText = new Intl.DateTimeFormat('de-DE').format();",
       ['no-restricted-properties'],
     ],
     ["const price = await import('./price');", ['no-restricted-syntax']],
-    ['const url = import.meta.url;', ['no-restricted-syntax']],
-    ['const make = (() => {}).constructor;', ['no-restricted-syntax']],
-    ["const make = Number['constructor'];", ['no-restricted-syntax']],
+    ['const url = import.meta.url;', [SYNTAX_RULE]],
+    ['const make = (() => {}).constructor;', [SYNTAX_RULE]],
+    ["const make = Number['constructor'];", [SYNTAX_RULE]],
     [
       "const make = Reflect.get(Number, 'constructor');",
-      [GLOBALS_RULE, 'no-restricted-syntax'],
+      [GLOBALS_RULE, SYNTAX_RULE],
     ],
   ])('refuses %s', (source, ruleIds) => {
     expect(lintCoreSource(source).toSorted()).toEqual(ruleIds);
@@ -73,6 +79,7 @@ describe('buildPureCoreBlock', () => {
     'const format = (start: Date): string => { return start.toISOString(); };',
     'type DateConstructorType = typeof Date;',
     'type Iterable = { [Symbol.iterator]: () => number };',
+    'declare const brand: unique symbol; type Branded = { [brand]: true };',
   ])('passes %s', (source) => {
     expect(lintCoreSource(source)).toEqual([]);
   });
