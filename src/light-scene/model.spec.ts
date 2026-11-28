@@ -6,6 +6,7 @@ import {
   buildSpotStyle,
   clampSpotPlacement,
   clampSpotPlacementBeyond,
+  findFreeSpotPlacement,
   findNearestPressedSpot,
   projectLightPool,
 } from './model';
@@ -34,6 +35,12 @@ const clampPositionBeside = (
     geometry: stageGeometry,
   }).positionMeters;
 };
+
+// Fifteen spots a width apart fill the rail of stageGeometry, so no place on it stays free.
+const fullRailPositionsMeters = [
+  0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.15, 1.25,
+  1.35, 1.45,
+];
 
 describe('clampSpotPlacement', () => {
   it('brings a placement beyond either end back onto the rail with its whole foot, so no spot hangs off an end', () => {
@@ -85,6 +92,48 @@ describe('clampSpotPlacement', () => {
   it('rests a spot beside a neighbour at the end of the rail on the open side, not off the rail', () => {
     expect(clampPositionBeside(0.05, [0.1])).toBe(0.2);
     expect(clampPositionBeside(1.45, [1.4])).toBe(1.3);
+  });
+
+  it('keeps the request on a full rail, which leaves no free place, so the spot stays where the hand holds it', () => {
+    expect(clampPositionBeside(0.75, fullRailPositionsMeters)).toBe(0.75);
+  });
+});
+
+describe('findFreeSpotPlacement', () => {
+  const findFreePlacementBeside = (
+    positionMeters: number,
+    occupiedPositionsMeters: number[],
+  ): SpotPlacement | null => {
+    return findFreeSpotPlacement({
+      placement: { positionMeters: positionMeters, dropMeters: 1 },
+      occupiedPositionsMeters: occupiedPositionsMeters,
+      geometry: stageGeometry,
+    });
+  };
+
+  it('keeps the request where it is free, with its drop', () => {
+    expect(
+      findFreeSpotPlacement({
+        placement: { positionMeters: 0.75, dropMeters: 0.8 },
+        occupiedPositionsMeters: [],
+        geometry: stageGeometry,
+      }),
+    ).toEqual({ positionMeters: 0.75, dropMeters: 0.8 });
+  });
+
+  it('finds the free place nearest the request where the request is taken', () => {
+    expect(findFreePlacementBeside(0.82, [0.8])).toEqual({
+      positionMeters: 0.9,
+      dropMeters: 1,
+    });
+    expect(findFreePlacementBeside(0.75, [0.75])).toEqual({
+      positionMeters: 0.65,
+      dropMeters: 1,
+    });
+  });
+
+  it('finds no place on a full rail, which leaves none', () => {
+    expect(findFreePlacementBeside(0.75, fullRailPositionsMeters)).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 import type { LightSceneDefinition, LightStageSpot } from './definition';
 import type { SpotPlacement } from './model';
 
-import { clampSpotPlacement } from './model';
+import { findFreeSpotPlacement } from './model';
 import { stageGeometry } from './stage';
 
 const formatPlacement = (placement: SpotPlacement): string => {
@@ -13,18 +13,24 @@ const validateSpotPlacement = (params: {
   placement: SpotPlacement;
   occupiedPositionsMeters: number[];
 }): void => {
-  const clampedPlacement = clampSpotPlacement({
+  const freePlacement = findFreeSpotPlacement({
     placement: params.placement,
     occupiedPositionsMeters: params.occupiedPositionsMeters,
     geometry: stageGeometry,
   });
 
+  if (freePlacement === null) {
+    throw new Error(
+      `The spot "${params.spotName}" cannot sit at ${formatPlacement(params.placement)}: the rail holds no free place for it.`,
+    );
+  }
+
   if (
-    clampedPlacement.positionMeters !== params.placement.positionMeters ||
-    clampedPlacement.dropMeters !== params.placement.dropMeters
+    freePlacement.positionMeters !== params.placement.positionMeters ||
+    freePlacement.dropMeters !== params.placement.dropMeters
   ) {
     throw new Error(
-      `The spot "${params.spotName}" cannot sit at ${formatPlacement(params.placement)}: off the rail, outside the range of the drop, off the step of ${String(stageGeometry.stepMeters)} m, or within a spot's width of another. The nearest place it can sit is ${formatPlacement(clampedPlacement)}.`,
+      `The spot "${params.spotName}" cannot sit at ${formatPlacement(params.placement)}: off the rail, outside the range of the drop, off the step of ${String(stageGeometry.stepMeters)} m, or within a spot's width of another. The nearest place it can sit is ${formatPlacement(freePlacement)}.`,
     );
   }
 };

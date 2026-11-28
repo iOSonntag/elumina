@@ -151,6 +151,30 @@ const toSpotPlacement = (
   };
 };
 
+const findNearestSpotPlacement = (
+  positionSteps: FreePositionSteps,
+): SpotPlacement | null => {
+  const nearestStep = findNearestStep(
+    positionSteps.targetStep,
+    positionSteps.freeSteps,
+  );
+
+  if (nearestStep === null) {
+    return null;
+  }
+
+  return toSpotPlacement(positionSteps, nearestStep);
+};
+
+// `null` on a full rail; clampSpotPlacement then keeps the request instead.
+export const findFreeSpotPlacement = (params: {
+  placement: SpotPlacement;
+  occupiedPositionsMeters: number[];
+  geometry: StageGeometry;
+}): SpotPlacement | null => {
+  return findNearestSpotPlacement(listFreePositionSteps(params));
+};
+
 // Every place is a whole number of steps, so a clamped place is the value its range input shows.
 export const clampSpotPlacement = (params: {
   placement: SpotPlacement;
@@ -160,10 +184,9 @@ export const clampSpotPlacement = (params: {
   const positionSteps = listFreePositionSteps(params);
 
   // A full rail leaves no free place; the spot then stays where the hand holds it.
-  return toSpotPlacement(
-    positionSteps,
-    findNearestStep(positionSteps.targetStep, positionSteps.freeSteps) ??
-      positionSteps.targetStep,
+  return (
+    findNearestSpotPlacement(positionSteps) ??
+    toSpotPlacement(positionSteps, positionSteps.targetStep)
   );
 };
 
