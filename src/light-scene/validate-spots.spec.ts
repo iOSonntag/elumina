@@ -19,11 +19,11 @@ const spotCount = railLengthSteps / spotWidthSteps;
 const dropMeters = stageGeometry.dropRangeMeters.minimum;
 
 // A spot's middle sits half a width from the end of its own width, and each next one a width further on.
-const spotPositionSteps = (index: number): number => {
+const toSpotPositionSteps = (index: number): number => {
   return spotWidthSteps / 2 + index * spotWidthSteps;
 };
 
-const spotAtSteps = (params: {
+const buildSpotAtSteps = (params: {
   name: string;
   positionSteps: number;
 }): LightStageSpot => {
@@ -36,11 +36,11 @@ const spotAtSteps = (params: {
   };
 };
 
-const spotsAWidthApart = (): LightStageSpot[] => {
+const buildSpotsAWidthApart = (): LightStageSpot[] => {
   return Array.from({ length: spotCount }, (_, index) => {
-    return spotAtSteps({
+    return buildSpotAtSteps({
       name: `spot ${String(index + 1)}`,
-      positionSteps: spotPositionSteps(index),
+      positionSteps: toSpotPositionSteps(index),
     });
   });
 };
@@ -48,14 +48,17 @@ const spotsAWidthApart = (): LightStageSpot[] => {
 describe('validateStageSpots', () => {
   it('passes fifteen spots a width apart, which fill the rail and keep their places', () => {
     expect(() => {
-      validateStageSpots(spotsAWidthApart());
+      validateStageSpots(buildSpotsAWidthApart());
     }).not.toThrow();
   });
 
   it('throws for a sixteenth spot on the place of another, since the full rail holds no free place for it', () => {
     const spots: LightStageSpot[] = [
-      ...spotsAWidthApart(),
-      spotAtSteps({ name: 'sixteenth', positionSteps: spotPositionSteps(7) }),
+      ...buildSpotsAWidthApart(),
+      buildSpotAtSteps({
+        name: 'sixteenth',
+        positionSteps: toSpotPositionSteps(7),
+      }),
     ];
 
     expect(() => {
@@ -65,8 +68,8 @@ describe('validateStageSpots', () => {
 
   it('throws for two spots on one place of an otherwise empty rail, and names the nearest place a spot can sit', () => {
     const spots: LightStageSpot[] = [
-      spotAtSteps({ name: 'first', positionSteps: railCentreSteps }),
-      spotAtSteps({ name: 'second', positionSteps: railCentreSteps }),
+      buildSpotAtSteps({ name: 'first', positionSteps: railCentreSteps }),
+      buildSpotAtSteps({ name: 'second', positionSteps: railCentreSteps }),
     ];
 
     expect(() => {
