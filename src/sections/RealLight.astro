@@ -1,1 +1,44 @@
-<p>RealLight</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  realLightHeading,
+  realLightPhotos,
+  realLightText,
+} from '@/content/real-light';
+import Photo from '@/design/Photo.astro';
+import Section from '@/design/Section.astro';
+---
+
+<Section id={sectionIds.realLight} heading={realLightHeading}>
+  <p class="text">{realLightText}</p>
+  <div class="photos">
+    {realLightPhotos.map((photo) => (
+      <Photo
+        src={photo.src}
+        alt={photo.alt}
+        widths={[480, 720, 960, 1280, 1600, 2048]}
+        sizes="(min-width: 64rem) min(46vw, 40rem), 100vw"
+        caption={photo.caption}
+      />
+    ))}
+  </div>
+</Section>
+
+<style>
+  .text {
+    color: var(--ink-muted);
+  }
+
+  .photos {
+    display: grid;
+    gap: var(--space-8);
+    margin-block-start: var(--space-8);
+  }
+
+  @media (min-width: 64rem) {
+    .photos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-7);
+    }
+  }
+</style>
