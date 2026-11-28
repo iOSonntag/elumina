@@ -858,6 +858,63 @@ test.describe('the travel of the gallery spot', () => {
       String(definedPlacements.gallery.dropMeters),
     );
   });
+
+  test('a value set on the drop input with no touch, key, or focus before it ends the travel and keeps the spot where it stands', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const gallery = findLightScene(page, sectionIds.galleryScene);
+    const positionInput = findSpotInput({
+      scene: gallery,
+      spotName: definedPlacements.gallery.spotName,
+      axis: 'position',
+    });
+    const dropInput = findSpotInput({
+      scene: gallery,
+      spotName: definedPlacements.gallery.spotName,
+      axis: 'drop',
+    });
+    const requestedDropMeters = 0.5;
+    await scrollGalleryIntoTravel(gallery);
+    await expect(positionInput).toHaveValue(
+      String(definedPlacements.gallery.positionMeters),
+    );
+    const before = await readSpotOnWall(
+      gallery,
+      definedPlacements.gallery.spotName,
+    );
+
+    await setInputByScript(dropInput, String(requestedDropMeters));
+
+    await expect(gallery).toHaveAttribute('data-state', 'held');
+    await expect(dropInput).toHaveValue(String(requestedDropMeters));
+    const heldPositionMeters = await readInputMeters({
+      scene: gallery,
+      spotName: definedPlacements.gallery.spotName,
+      axis: 'position',
+    });
+    // The spot eases to the place it is set to, so its wall is read once the style has settled.
+    await expect
+      .poll(() => readTravelledPositionMeters(gallery))
+      .toBe(heldPositionMeters);
+    const after = await readSpotOnWall(
+      gallery,
+      definedPlacements.gallery.spotName,
+    );
+    // The hold snaps the travelled place to the step of 0.01 m, so the spot may stand half a step off it.
+    expect(
+      Math.abs(after.bodyPositionMeters - before.bodyPositionMeters),
+    ).toBeLessThan(0.006);
+    expect(
+      Math.abs(after.lightPositionMeters - before.lightPositionMeters),
+    ).toBeLessThan(0.006);
+    await expectSpotStandsAt({
+      scene: gallery,
+      spotName: definedPlacements.gallery.spotName,
+      positionMeters: heldPositionMeters,
+      dropMeters: requestedDropMeters,
+    });
+  });
 });
 
 test.describe('under reduced motion', () => {

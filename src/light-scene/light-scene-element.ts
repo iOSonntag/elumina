@@ -250,7 +250,8 @@ export class LightSceneElement extends HTMLElement {
   };
 
   // Assistive technology may set a value with no touch, key, or focus before it, so the input ends the
-  // travel too. The request is read first, because the hold writes the travelled place into the inputs.
+  // travel too. The request is read before the hold, which overwrites the inputs with the travelled place;
+  // a drop keeps the place the hold took, since its request still holds the defined place of the spot.
   #commitInputs = (event: Event): void => {
     const control = this.#findControlOfInput(event.target);
 
@@ -261,12 +262,20 @@ export class LightSceneElement extends HTMLElement {
     const requested = this.#readPlacement(control);
 
     this.#holdScene();
+    const heldPositionMeters = readSpotPositionMeters(control.spot);
+    const placement =
+      event.target === control.positionInput
+        ? requested
+        : {
+            positionMeters: heldPositionMeters,
+            dropMeters: requested.dropMeters,
+          };
     // A step into a neighbour lifts the spot over it, to the first free place beyond.
     this.#writePlacement(
       control,
       clampSpotPlacementBeyond({
-        placement: requested,
-        fromPositionMeters: readSpotPositionMeters(control.spot),
+        placement: placement,
+        fromPositionMeters: heldPositionMeters,
         occupiedPositionsMeters: this.#readOtherPositionsMeters(control),
         geometry: stageGeometry,
       }),
