@@ -1,7 +1,10 @@
 import havermanVaseOfFlowers from '@/assets/artworks/haverman-vase-of-flowers.jpg';
 import hokusaiGreatWave from '@/assets/artworks/hokusai-great-wave.jpg';
 import vanGoghIrises from '@/assets/artworks/van-gogh-irises.jpg';
-import type { LightSceneDefinition } from '@/light-scene/definition';
+import type {
+  LightSceneDefinition,
+  SpotControlAxis,
+} from '@/light-scene/definition';
 import { warmColourTemperature } from '@/product/facts';
 
 import { sectionIds } from './anchors';
@@ -9,7 +12,7 @@ import { buildMetCredit } from './met-credit';
 
 const buildControlNames = (
   spotName: string,
-): { position: string; drop: string } => {
+): Record<SpotControlAxis, string> => {
   return {
     position: `${spotName}: Platz auf der Schiene`,
     drop: `${spotName}: Höhe des Lichts an der Wand`,

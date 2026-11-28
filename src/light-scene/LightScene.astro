@@ -3,6 +3,7 @@ import ObjectLabel from '@/design/ObjectLabel.astro';
 
 import type { LightSceneDefinition } from './definition';
 
+import { spotControlAxes } from './definition';
 import LightStage from './LightStage.astro';
 import { buildSpotPlacementLimits } from './model';
 import { stageGeometry } from './stage';
@@ -31,7 +32,7 @@ const sceneStyle =
     <LightStage definition={Astro.props.definition} />
     <div class="controls">
       {Astro.props.definition.spots.flatMap((spot) =>
-        (['position', 'drop'] as const).map((axis) => {
+        spotControlAxes.map((axis) => {
           const placementKey = `${axis}Meters` as const;
 
           return (

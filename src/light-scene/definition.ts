@@ -28,11 +28,12 @@ export type LightStageDefinition = {
   artworks: LightStageArtwork[];
 };
 
+export const spotControlAxes = ['position', 'drop'] as const;
+
+export type SpotControlAxis = (typeof spotControlAxes)[number];
+
 type LightSceneSpot = LightStageSpot & {
-  controlNames: {
-    position: string;
-    drop: string;
-  };
+  controlNames: Record<SpotControlAxis, string>;
 };
 
 export type LightSceneDefinition = Omit<LightStageDefinition, 'spots'> & {

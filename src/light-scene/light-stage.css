@@ -87,14 +87,6 @@
   );
 }
 
-.light-stage[data-kelvin='4000'] {
-  --stage-light: var(--color-4000k);
-}
-
-.light-stage[data-kelvin='2700'] {
-  --stage-light: var(--color-2700k);
-}
-
 .light-stage::before {
   content: '';
   position: absolute;

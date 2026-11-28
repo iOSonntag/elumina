@@ -1,18 +1,17 @@
-import type { SpotPlacement } from './model';
+import type { SpotControlAxis } from './definition';
+import type { DragHandle, SpotPlacement } from './model';
 
 import {
   buildSpotStyle,
   clampSpotPlacement,
   clampSpotPlacementBeyond,
+  findNearestPressedSpot,
 } from './model';
 import { stageGeometry } from './stage';
 
-type SpotControlAxis = 'position' | 'drop';
-
-type DragHandle = 'spot' | 'light';
-
 type SpotControl = {
   spot: HTMLElement;
+  handles: Record<DragHandle, Element>;
   positionInput: HTMLInputElement;
   dropInput: HTMLInputElement;
 };
@@ -25,7 +24,11 @@ type SpotDrag = {
   grabOffset: SpotPlacement;
 };
 
-const HANDLE_SELECTOR = '.light-stage-spot-body, .light-stage-aim';
+const handleSelectors: Record<DragHandle, string> = {
+  spot: '.light-stage-spot-body',
+  light: '.light-stage-aim',
+};
+const anyHandleSelector = Object.values(handleSelectors).join(', ');
 
 // The drop grows down the wall, so the arrow down and the page down aim the light lower.
 const dropStepCountsByKey = new Map<string, number>([
@@ -51,6 +54,24 @@ const getRangeInput = (params: {
   }
 
   return input;
+};
+
+const getHandleElement = (params: {
+  spot: HTMLElement;
+  spotName: string;
+  handle: DragHandle;
+}): Element => {
+  const handleElement = params.spot.querySelector(
+    handleSelectors[params.handle],
+  );
+
+  if (handleElement === null) {
+    throw new Error(
+      `The light scene lacks the ${params.handle} handle of the spot "${params.spotName}".`,
+    );
+  }
+
+  return handleElement;
 };
 
 const readSpotPositionMeters = (spot: HTMLElement): number => {
@@ -97,6 +118,18 @@ export class LightSceneElement extends HTMLElement {
 
         return {
           spot: spot,
+          handles: {
+            spot: getHandleElement({
+              spot: spot,
+              spotName: spotName,
+              handle: 'spot',
+            }),
+            light: getHandleElement({
+              spot: spot,
+              spotName: spotName,
+              handle: 'light',
+            }),
+          },
           positionInput: getRangeInput({
             root: this,
             spotName: spotName,
@@ -270,27 +303,37 @@ export class LightSceneElement extends HTMLElement {
       return;
     }
 
-    const handle =
+    const pressedElement =
       event.target instanceof Element
-        ? event.target.closest(HANDLE_SELECTOR)
+        ? event.target.closest(anyHandleSelector)
         : null;
-    const control = this.#controls.find(
-      (candidate) => handle !== null && candidate.spot.contains(handle),
-    );
 
-    if (handle === null || control === undefined) {
+    if (pressedElement === null) {
       return;
     }
 
+    const handle: DragHandle = pressedElement.matches(handleSelectors.light)
+      ? 'light'
+      : 'spot';
     const pointer = this.#readPointerOnWall(event);
+    const control = this.#findNearestPressedControl({
+      event: event,
+      handle: handle,
+      pointer: pointer,
+    });
+
+    if (control === null) {
+      return;
+    }
+
     const placement = this.#readPlacement(control);
 
     event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
+    control.handles[handle].setPointerCapture(event.pointerId);
     control.spot.dataset.dragging = '';
     this.#drag = {
       control: control,
-      handle: handle.classList.contains('light-stage-aim') ? 'light' : 'spot',
+      handle: handle,
       pointerId: event.pointerId,
       grabOffset: {
         positionMeters: pointer.positionMeters - placement.positionMeters,
@@ -298,6 +341,31 @@ export class LightSceneElement extends HTMLElement {
       },
     };
   };
+
+  // The page lists the elements under the pointer from the topmost down, so a tie keeps the handle on top.
+  #findNearestPressedControl(params: {
+    event: PointerEvent;
+    handle: DragHandle;
+    pointer: SpotPlacement;
+  }): SpotControl | null {
+    const pressedSpots = document
+      .elementsFromPoint(params.event.clientX, params.event.clientY)
+      .flatMap((element) => {
+        const control = this.#controls.find(
+          (candidate) => candidate.handles[params.handle] === element,
+        );
+
+        return control === undefined
+          ? []
+          : [{ spot: control, placement: this.#readPlacement(control) }];
+      });
+
+    return findNearestPressedSpot({
+      pointer: params.pointer,
+      handle: params.handle,
+      pressedSpots: pressedSpots,
+    });
+  }
 
   #moveDrag = (event: PointerEvent): void => {
     const drag = this.#drag;

@@ -1,8 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+import type { SpotControlAxis } from '../src/light-scene/definition';
 import { stageGeometry } from '../src/light-scene/stage';
-
-export type SpotInputAxis = 'position' | 'drop';
 
 type SpotOnWall = {
   bodyPositionMeters: number;
@@ -24,7 +23,7 @@ export const findSpot = (scene: Locator, spotName: string): Locator => {
 export const findSpotInput = (params: {
   scene: Locator;
   spotName: string;
-  axis: SpotInputAxis;
+  axis: SpotControlAxis;
 }): Locator => {
   return params.scene.locator(
     `input[type=range][data-spot-name="${params.spotName}"][data-axis="${params.axis}"]`,

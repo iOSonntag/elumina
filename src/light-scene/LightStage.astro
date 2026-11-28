@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 
 import Rail from '@/design/Rail.astro';
+import type { ColourTemperatureKelvin } from '@/product/facts';
 
 import type { LightStageDefinition } from './definition';
 
@@ -25,9 +26,16 @@ const maximumPixelsPerMeter =
 const minimumWindowMeters =
   stageGeometry.railLengthMeters + 2 * stageGeometry.sideMarginMeters;
 
+const lightColoursByKelvin: Record<ColourTemperatureKelvin, string> = {
+  4000: 'var(--color-4000k)',
+  2700: 'var(--color-2700k)',
+};
+
 validateStageSpots(Astro.props.definition.spots);
 
 const stageStyle = {
+  '--stage-light':
+    lightColoursByKelvin[Astro.props.definition.colourTemperatureKelvin],
   '--stage-rail-length': String(stageGeometry.railLengthMeters),
   '--stage-wall-height': String(stageGeometry.wallHeightMeters),
   '--stage-ceiling': String(stageGeometry.ceilingMeters),
@@ -50,11 +58,7 @@ const buildArtworkImageSizes = (widthMeters: number): string => {
 ---
 
 <div class="light-stage-frame">
-  <div
-    class="light-stage"
-    data-kelvin={Astro.props.definition.colourTemperatureKelvin}
-    style={stageStyle}
-  >
+  <div class="light-stage" style={stageStyle}>
     <div class="light-stage-albedo">
       {Astro.props.definition.artworks.map((artwork) => (
         <div

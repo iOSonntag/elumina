@@ -6,6 +6,7 @@ import {
   buildSpotStyle,
   clampSpotPlacement,
   clampSpotPlacementBeyond,
+  findNearestPressedSpot,
   projectLightPool,
 } from './model';
 import { stageGeometry } from './stage';
@@ -156,6 +157,97 @@ describe('clampSpotPlacementBeyond', () => {
         occupiedPositionsMeters: [0.8],
       }),
     ).toBe(0.69);
+  });
+});
+
+describe('findNearestPressedSpot', () => {
+  it('takes the body whose place on the rail is nearest the pointer, not the one listed first, so a neighbour whose target reaches over is not taken', () => {
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.851, dropMeters: 0.1 },
+        handle: 'spot',
+        pressedSpots: [
+          {
+            spot: 'Welle',
+            placement: { positionMeters: 0.95, dropMeters: 0.58 },
+          },
+          {
+            spot: 'Blumen',
+            placement: { positionMeters: 0.85, dropMeters: 1.02 },
+          },
+        ],
+      }),
+    ).toBe('Blumen');
+  });
+
+  it('measures a body along the rail alone, so the drop of its light does not count', () => {
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.88, dropMeters: 0.05 },
+        handle: 'spot',
+        pressedSpots: [
+          {
+            spot: 'near',
+            placement: { positionMeters: 0.85, dropMeters: 1.6 },
+          },
+          {
+            spot: 'far',
+            placement: { positionMeters: 0.95, dropMeters: 0.05 },
+          },
+        ],
+      }),
+    ).toBe('near');
+  });
+
+  it('takes the light whose centre on the wall is nearest the pointer, across and down', () => {
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.9, dropMeters: 0.7 },
+        handle: 'light',
+        pressedSpots: [
+          {
+            spot: 'higher',
+            placement: { positionMeters: 0.9, dropMeters: 0.6 },
+          },
+          {
+            spot: 'beside',
+            placement: { positionMeters: 0.95, dropMeters: 0.72 },
+          },
+        ],
+      }),
+    ).toBe('beside');
+  });
+
+  it('keeps the first of two at one distance, so a tie takes the handle on top as before', () => {
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.9, dropMeters: 0 },
+        handle: 'spot',
+        pressedSpots: [
+          { spot: 'top', placement: { positionMeters: 0.95, dropMeters: 1 } },
+          { spot: 'below', placement: { positionMeters: 0.85, dropMeters: 1 } },
+        ],
+      }),
+    ).toBe('top');
+  });
+
+  it('takes the one handle under the pointer, and none where none lies', () => {
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.5, dropMeters: 0 },
+        handle: 'light',
+        pressedSpots: [
+          { spot: 'only', placement: { positionMeters: 0.9, dropMeters: 1 } },
+        ],
+      }),
+    ).toBe('only');
+    expect(
+      findNearestPressedSpot({
+        pointer: { positionMeters: 0.5, dropMeters: 0 },
+        handle: 'spot',
+        pressedSpots: [],
+      }),
+    ).toBeNull();
   });
 });
 

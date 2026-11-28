@@ -5,6 +5,13 @@ export type SpotPlacement = {
   dropMeters: number;
 };
 
+export type DragHandle = 'spot' | 'light';
+
+type PressedSpot<TSpot> = {
+  spot: TSpot;
+  placement: SpotPlacement;
+};
+
 type LightPool = {
   radiusAcrossMeters: number;
   radiusAlongMeters: number;
@@ -184,6 +191,51 @@ export const clampSpotPlacementBeyond = (params: {
   }
 
   return toSpotPlacement(positionSteps, beyondStep);
+};
+
+// The targets of neighbours overlap, so a press takes the spot whose handle is centred nearest the pointer:
+// a body by its place on the rail, a light by its centre on the wall. Of two at one distance the first wins.
+export const findNearestPressedSpot = <TSpot>(params: {
+  pointer: SpotPlacement;
+  handle: DragHandle;
+  pressedSpots: PressedSpot<TSpot>[];
+}): TSpot | null => {
+  const measureDistanceMeters = (placement: SpotPlacement): number => {
+    const alongMeters =
+      placement.positionMeters - params.pointer.positionMeters;
+
+    switch (params.handle) {
+      case 'spot': {
+        return Math.abs(alongMeters);
+      }
+      case 'light': {
+        return Math.hypot(
+          alongMeters,
+          placement.dropMeters - params.pointer.dropMeters,
+        );
+      }
+    }
+  };
+  const nearest = params.pressedSpots.reduce<PressedSpot<TSpot> | null>(
+    (nearestSpot, pressedSpot) => {
+      if (
+        nearestSpot === null ||
+        measureDistanceMeters(pressedSpot.placement) <
+          measureDistanceMeters(nearestSpot.placement)
+      ) {
+        return pressedSpot;
+      }
+
+      return nearestSpot;
+    },
+    null,
+  );
+
+  if (nearest === null) {
+    return null;
+  }
+
+  return nearest.spot;
 };
 
 export const projectLightPool = (
