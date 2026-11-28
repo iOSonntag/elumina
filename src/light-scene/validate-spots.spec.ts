@@ -18,7 +18,7 @@ const railCentreSteps = railLengthSteps / 2;
 const spotCount = railLengthSteps / spotWidthSteps;
 const dropMeters = stageGeometry.dropRangeMeters.minimum;
 
-// A spot's middle sits half a width from the end of its own width, and each next one a width further on.
+// The first spot sits with its middle half a width from the end of the rail, and each next one a width further on.
 const toSpotPositionSteps = (index: number): number => {
   return spotWidthSteps / 2 + index * spotWidthSteps;
 };

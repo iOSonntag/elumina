@@ -83,7 +83,11 @@ const sceneStyle =
     gap: var(--space-5);
   }
 
-  /* The share of its travel a spot still has before it: 1 at its start, 0 at its place. */
+  /*
+   * The share of its travel a spot still has before it: 1 at its start, 0 at its place. The initial
+   * value is the place, so a spot no timeline moves, under reduced motion or in an engine without
+   * animation-timeline, stands where its definition puts it.
+   */
   @property --spot-travel-remaining {
     syntax: '<number>';
     inherits: false;

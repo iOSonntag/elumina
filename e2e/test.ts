@@ -33,6 +33,8 @@ type ShopFixtures = {
 
 export const test = base.extend<ShopFixtures>({
   shopAnswers: [realShopAnswers, { option: true }],
+  // Runs for every test: it serves the two reads of the shop, and aborts every other request that
+  // would leave the machine and fails the test that sent one.
   shopRequests: [
     async ({ context, baseURL, shopAnswers }, use) => {
       const previewHost = new URL(baseURL ?? '').host;
