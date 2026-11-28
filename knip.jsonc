@@ -3,7 +3,5 @@
   "ignoreDependencies": [
     // astro.config.ts reads its font file by path, which knip does not trace to the package.
     "@fontsource-variable/archivo",
-    // The accessibility scan of the end-to-end specs; knip hints at this entry once a spec imports it.
-    "@axe-core/playwright",
   ],
 }
