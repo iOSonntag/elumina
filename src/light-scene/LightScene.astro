@@ -6,27 +6,25 @@ import type { LightSceneDefinition } from './definition';
 import LightStage from './LightStage.astro';
 import { getSpotPlacementLimits } from './model';
 import { stageGeometry } from './stage';
-import { validateTravelStart } from './validate-spots';
+import { findSceneTravel } from './validate-spots';
 
 type Props = {
   definition: LightSceneDefinition;
 };
 
-validateTravelStart(Astro.props.definition);
-
 const limits = getSpotPlacementLimits(stageGeometry);
-const travelStartPositionMeters =
-  Astro.props.definition.travelStartPositionMeters;
+const travel = findSceneTravel(Astro.props.definition);
 const sceneStyle =
-  travelStartPositionMeters === null
+  travel === null
     ? null
     : {
-        '--spot-travel-start-position': String(travelStartPositionMeters),
+        '--spot-travel-start-position': String(travel.startPositionMeters),
+        '--spot-travel-end-position': String(travel.endPositionMeters),
       };
 ---
 
 <light-scene
-  data-state={travelStartPositionMeters === null ? 'held' : 'travelling'}
+  data-state={travel === null ? 'held' : 'travelling'}
   style={sceneStyle}
 >
   <figure class="scene">
@@ -96,8 +94,25 @@ const sceneStyle =
     margin: 0;
   }
 
-  /* Until the reader takes it, the spot travels by scroll to its place, home when the scene is centred. */
+  /* The share of its travel a spot still has before it: 1 at its start, 0 at its place. */
+  @property --spot-travel-remaining {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+  }
+
+  /*
+   * Until the reader takes it, the spot travels by scroll to its place, home when the scene is centred.
+   * Firefox steps a registered property whose keyframe holds a var(), so the keyframes hold plain
+   * numbers and this rule computes the place from them, above the place the spot's own style names.
+   */
   light-scene[data-state='travelling'] :global(.light-stage-spot) {
+    --spot-position: calc(
+      var(--spot-travel-end-position) + var(--spot-travel-remaining) *
+        (var(--spot-travel-start-position) - var(--spot-travel-end-position))
+    ) !important;
+
+    transition: none;
     animation: light-scene-travel auto var(--ease-light) both;
     animation-timeline: --light-scene;
     animation-range: cover 0% cover 50%;
@@ -105,7 +120,11 @@ const sceneStyle =
 
   @keyframes light-scene-travel {
     from {
-      --spot-position: var(--spot-travel-start-position);
+      --spot-travel-remaining: 1;
+    }
+
+    to {
+      --spot-travel-remaining: 0;
     }
   }
 

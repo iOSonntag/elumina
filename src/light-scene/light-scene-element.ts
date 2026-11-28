@@ -219,7 +219,8 @@ export class LightSceneElement extends HTMLElement {
     };
   }
 
-  // The first touch takes the travelling spot where the scroll has carried it, so nothing jumps.
+  // The first touch takes the travelling spot where the scroll has carried it. The ease stays off until
+  // the held style has settled, because Chromium and WebKit ease to it from the place of the definition.
   #holdScene = (): void => {
     if (this.dataset.state !== 'travelling') {
       return;
@@ -230,6 +231,7 @@ export class LightSceneElement extends HTMLElement {
         getComputedStyle(control.spot).getPropertyValue('--spot-position'),
       );
 
+      control.spot.style.setProperty('transition', 'none');
       this.#writePlacement(
         control,
         this.#clampAmongOthers(control, {
@@ -240,6 +242,12 @@ export class LightSceneElement extends HTMLElement {
     }
 
     this.#setState('held');
+
+    for (const control of this.#controls) {
+      // Reading a computed value settles the style.
+      getComputedStyle(control.spot).getPropertyValue('--spot-position');
+      control.spot.style.removeProperty('transition');
+    }
   };
 
   #commitInputs = (event: Event): void => {

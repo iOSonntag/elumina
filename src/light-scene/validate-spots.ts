@@ -49,9 +49,17 @@ export const validateStageSpots = (spots: LightStageSpot[]): void => {
   }
 };
 
-export const validateTravelStart = (definition: LightSceneDefinition): void => {
+type SceneTravel = {
+  startPositionMeters: number;
+  endPositionMeters: number;
+};
+
+// `null` when the scene stands still. A scene that travels has one spot, and a start that spot can sit at.
+export const findSceneTravel = (
+  definition: LightSceneDefinition,
+): SceneTravel | null => {
   if (definition.travelStartPositionMeters === null) {
-    return;
+    return null;
   }
 
   const [travellingSpot, ...otherSpots] = definition.spots;
@@ -70,4 +78,9 @@ export const validateTravelStart = (definition: LightSceneDefinition): void => {
     },
     occupiedPositionsMeters: [],
   });
+
+  return {
+    startPositionMeters: definition.travelStartPositionMeters,
+    endPositionMeters: travellingSpot.placement.positionMeters,
+  };
 };
