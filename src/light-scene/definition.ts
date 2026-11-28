@@ -11,7 +11,7 @@ export type LightStageSpot = {
 };
 
 // The museum label of an artwork, in the form ObjectLabel takes.
-type ArtworkCredit = {
+export type ArtworkCredit = {
   title: string;
   lines: string[];
 };

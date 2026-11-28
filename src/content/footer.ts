@@ -1,9 +1,4 @@
-import type { ShopPage } from '@/shop/addresses';
-
-type LegalLink = {
-  label: string;
-  page: ShopPage;
-};
+import type { ShopPageLink } from './shop-page-link';
 
 export const companyName = 'SLARK GmbH';
 
@@ -15,7 +10,7 @@ export const shopNote = {
 
 export const legalNavigationLabel = 'Rechtliches';
 
-export const legalLinks: LegalLink[] = [
+export const legalLinks: ShopPageLink[] = [
   { label: 'Impressum', page: 'imprint' },
   { label: 'Datenschutz', page: 'privacy' },
   { label: 'Widerruf', page: 'withdrawal' },

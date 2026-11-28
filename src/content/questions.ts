@@ -5,16 +5,12 @@ import {
   powerPerSpot,
   warmColourTemperature,
 } from '@/product/facts';
-import type { ShopPage } from '@/shop/addresses';
+
+import type { ShopPageLink } from './shop-page-link';
 
 type Question = {
   question: string;
   answer: string[];
-};
-
-type QuestionsLink = {
-  label: string;
-  page: ShopPage;
 };
 
 export const questionsHeading = 'Fragen, bevor geklebt wird.';
@@ -59,7 +55,7 @@ export const questions: Question[] = [
   },
 ];
 
-export const questionsLinks: QuestionsLink[] = [
+export const questionsLinks: ShopPageLink[] = [
   { label: 'Montageanleitung', page: 'manual' },
   { label: 'Technik und Daten', page: 'technology' },
 ];

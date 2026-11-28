@@ -4,8 +4,7 @@ import vanGoghIrises from '@/assets/artworks/van-gogh-irises.jpg';
 import type { LightSceneDefinition } from '@/light-scene/definition';
 import { warmColourTemperature } from '@/product/facts';
 
-const LENDER = 'The Metropolitan Museum of Art, New York';
-const PUBLIC_DOMAIN_NOTE = 'Gemeinfrei';
+import { buildMetCredit } from './met-credit';
 
 const buildControlNames = (
   spotName: string,
@@ -39,7 +38,7 @@ export const homeScene = {
     },
     {
       name: 'Iris',
-      placement: { positionMeters: 1.3, dropMeters: 1.1 },
+      placement: { positionMeters: 1.27, dropMeters: 1.1 },
       controlNames: buildControlNames('Spot über Van Goghs Iris'),
     },
   ],
@@ -47,15 +46,13 @@ export const homeScene = {
     {
       image: havermanVaseOfFlowers,
       alt: 'Ein üppiger Strauß aus Tulpen, Rosen und vielen anderen Blumen in einer dunklen Nische, davor Trauben und ein Pfirsich.',
-      credit: {
-        title: 'Margareta Haverman',
-        lines: [
-          '„A Vase of Flowers“, 1716',
-          'Öl auf Holz',
-          `${LENDER}, Purchase, 1871`,
-          PUBLIC_DOMAIN_NOTE,
-        ],
-      },
+      credit: buildMetCredit({
+        artist: 'Margareta Haverman',
+        title: 'A Vase of Flowers',
+        year: '1716',
+        material: 'Öl auf Holz',
+        creditLine: 'Purchase, 1871',
+      }),
       centrePositionMeters: 0.32,
       centreDropMeters: 1.05,
       widthMeters: 0.58,
@@ -64,15 +61,14 @@ export const homeScene = {
     {
       image: hokusaiGreatWave,
       alt: 'Eine hohe Welle mit krallender Gischt über drei Booten, klein dahinter der Berg Fuji.',
-      credit: {
-        title: 'Katsushika Hokusai',
-        lines: [
-          '„Under the Wave off Kanagawa“, um 1830–32',
-          'Farbholzschnitt',
-          `${LENDER}, H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929`,
-          PUBLIC_DOMAIN_NOTE,
-        ],
-      },
+      credit: buildMetCredit({
+        artist: 'Katsushika Hokusai',
+        title: 'Under the Wave off Kanagawa',
+        year: 'um 1830–32',
+        material: 'Farbholzschnitt',
+        creditLine:
+          'H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929',
+      }),
       centrePositionMeters: 0.95,
       centreDropMeters: 0.6,
       widthMeters: 0.5,
@@ -81,16 +77,14 @@ export const homeScene = {
     {
       image: vanGoghIrises,
       alt: 'Blaue Schwertlilien in einer weißen Vase vor hellem Grund, auf einem grünen Tisch.',
-      credit: {
-        title: 'Vincent van Gogh',
-        lines: [
-          '„Irises“, 1890',
-          'Öl auf Leinwand',
-          `${LENDER}, Gift of Adele R. Levy, 1958`,
-          PUBLIC_DOMAIN_NOTE,
-        ],
-      },
-      centrePositionMeters: 1.3,
+      credit: buildMetCredit({
+        artist: 'Vincent van Gogh',
+        title: 'Irises',
+        year: '1890',
+        material: 'Öl auf Leinwand',
+        creditLine: 'Gift of Adele R. Levy, 1958',
+      }),
+      centrePositionMeters: 1.27,
       centreDropMeters: 1.12,
       widthMeters: 0.52,
       heightMeters: 0.42,

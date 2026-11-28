@@ -3,6 +3,8 @@ import { neutralColourTemperature } from '@/product/facts';
 
 import type { LightSceneDefinition } from '@/light-scene/definition';
 
+import { buildMetCredit } from './met-credit';
+
 export const gallerySceneHeading = 'Zieh das Licht.';
 
 export const gallerySceneInvitation =
@@ -27,15 +29,13 @@ export const galleryScene = {
     {
       image: goyaManuelOsorio,
       alt: 'Gemälde: ein kleiner Junge in rotem Anzug mit weißer Schärpe hält eine Elster an einer Schnur. Links im Dunkel zu seinen Füßen sehen drei Katzen auf den Vogel, rechts steht ein Käfig mit Finken.',
-      credit: {
-        title: 'Francisco de Goya',
-        lines: [
-          'Manuel Osorio Manrique de Zúñiga (1784–1792), 1787–88',
-          'Öl auf Leinwand',
-          'The Metropolitan Museum of Art, New York, The Jules Bache Collection, 1949',
-          'Gemeinfrei',
-        ],
-      },
+      credit: buildMetCredit({
+        artist: 'Francisco de Goya',
+        title: 'Manuel Osorio Manrique de Zuñiga (1784–1792)',
+        year: '1787–88',
+        material: 'Öl auf Leinwand',
+        creditLine: 'The Jules Bache Collection, 1949',
+      }),
       centrePositionMeters: 0.75,
       centreDropMeters: 1.05,
       widthMeters: 1.1,

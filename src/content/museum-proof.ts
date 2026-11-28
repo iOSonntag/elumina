@@ -6,7 +6,7 @@ import {
   neutralColourTemperature,
 } from '@/product/facts';
 
-import type { ShopPage } from '@/shop/addresses';
+import type { ShopPageLink } from './shop-page-link';
 
 const neutralKelvinText = formatFigureWithUnit(
   String(neutralColourTemperature.kelvin),
@@ -32,7 +32,7 @@ export const museumProofVideo = {
     'Video ohne Ton, 22 Sekunden: ein langsamer Gang an den Vitrinen der Ausstellung entlang. Weiße und bemalte Porzellanfiguren stehen auf Glasböden vor roten und hellen Rückwänden und werfen klare Schatten.',
 };
 
-export const museumProofLink: { label: string; page: ShopPage } = {
+export const museumProofLink: ShopPageLink = {
   label: 'Die Referenz im Shop',
   page: 'museum',
 };

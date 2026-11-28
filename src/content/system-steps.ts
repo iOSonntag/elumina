@@ -1,6 +1,7 @@
 import type { LightStageDefinition } from '@/light-scene/definition';
 import { luminousFlux, warmColourTemperature } from '@/product/facts';
-import type { ShopPage } from '@/shop/addresses';
+
+import type { ShopPageLink } from './shop-page-link';
 
 type SystemStep = {
   name: string;
@@ -56,10 +57,10 @@ export const systemLimits: SystemLimit[] = [
   },
 ];
 
-export const systemManualLink = {
+export const systemManualLink: ShopPageLink = {
   label: 'Zur Anleitung im Shop',
   page: 'manual',
-} satisfies { label: string; page: ShopPage };
+};
 
 // A picture of the steps beside it, not a control: one spot on a bare wall.
 export const systemStage = {
