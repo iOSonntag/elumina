@@ -67,7 +67,8 @@ const unreadablePrices: unknown[] = [
   '049.90',
   ' 49.90',
   '0.00',
-  '10000.01',
+  '1000.00',
+  '100000000000000000000000.00',
   '1e3.00',
   49.9,
 ];
@@ -185,14 +186,14 @@ describe('parseShopPrices', () => {
       realBeginnerSetProduct,
       buildCatalogueProduct('spot-light-black', ['49.90']),
       buildCatalogueProduct('spot-light-white', ['0.10']),
-      buildCatalogueProduct('einbaunetzteil-60w', ['10000.00']),
+      buildCatalogueProduct('einbaunetzteil-60w', ['999.99']),
     ]);
 
     expect(parseWithEuroWitness(catalogue)).toEqual({
       'lightit-beginner-set': 19500,
       'spot-light-black': 4990,
       'spot-light-white': 10,
-      'einbaunetzteil-60w': 1000000,
+      'einbaunetzteil-60w': 99999,
     });
   });
 });

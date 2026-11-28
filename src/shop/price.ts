@@ -6,9 +6,10 @@ export type ShopPrices = Partial<Record<ShopProductHandle, number>>;
 const SHOP_CURRENCY = 'EUR';
 
 // Euros without a leading zero, a point, and exactly two digits of cents.
-const DECIMAL_AMOUNT_PATTERN = /^(?:0|[1-9][0-9]{0,5})\.[0-9]{2}$/;
+const DECIMAL_AMOUNT_PATTERN = /^(?:0|[1-9][0-9]*)\.[0-9]{2}$/;
 
-const MAXIMUM_AMOUNT_CENTS = 1_000_000;
+// The widest amount the price slot reserves its box for; a higher price shows none.
+export const MAXIMUM_AMOUNT_CENTS = 99_999;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

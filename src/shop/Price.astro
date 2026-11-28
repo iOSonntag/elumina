@@ -1,6 +1,6 @@
 ---
 import type { ShopProductHandle } from './addresses';
-import { formatEuroCents } from './price';
+import { formatEuroCents, MAXIMUM_AMOUNT_CENTS } from './price';
 
 type Props = {
   handle: ShopProductHandle;
@@ -8,8 +8,8 @@ type Props = {
   noteText: string;
 };
 
-// Reserves the box of the widest amount below 1.000 €, as each price of the shop is, so no arriving price shifts the page.
-const reservedText = `${formatEuroCents(99_999)} ${Astro.props.noteText}`;
+// Reserves the box of the widest amount the parser lets through, so no arriving price shifts the page.
+const reservedText = `${formatEuroCents(MAXIMUM_AMOUNT_CENTS)} ${Astro.props.noteText}`;
 ---
 
 <span
