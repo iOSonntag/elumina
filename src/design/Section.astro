@@ -1,0 +1,103 @@
+---
+import Rail from './Rail.astro';
+
+type Props = {
+  id: string;
+  // A list sets each item on a line of its own, such as one sentence per line.
+  heading: string | string[];
+  // The hero alone sets it: its heading is the h1 of the page.
+  isPageHeading?: boolean;
+};
+
+const headingId = `${Astro.props.id}-heading`;
+const HeadingTag = Astro.props.isPageHeading === true ? 'h1' : 'h2';
+const headingLines =
+  typeof Astro.props.heading === 'string'
+    ? [Astro.props.heading]
+    : Astro.props.heading;
+const hasMedia = Astro.slots.has('media');
+---
+
+{/*
+  The content follows one convention. The default slot is the text. Alone, it runs the full
+  content width, and a paragraph keeps to the measure by itself. With the slot "media" (a photo,
+  a scene), the text becomes the left column and the media the right; on a narrow screen they
+  stack, text first.
+*/}
+<section
+  id={Astro.props.id}
+  class="section"
+  aria-labelledby={headingId}
+  data-page-heading={Astro.props.isPageHeading === true ? '' : undefined}
+>
+  <div class="frame">
+    <Rail />
+    <HeadingTag id={headingId} class="heading">
+      {headingLines.map((line) => (
+        <span class="heading-line">{line}</span>
+      ))}
+    </HeadingTag>
+    <div class="content" data-has-media={hasMedia ? '' : undefined}>
+      <div class="text">
+        <slot />
+      </div>
+      {hasMedia && (
+        <div class="media">
+          <slot name="media" />
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<style>
+  .section {
+    padding-block: calc(var(--space-section) / 2);
+    padding-inline: var(--gutter);
+  }
+
+  .section[data-page-heading] {
+    padding-block-start: var(--space-5);
+  }
+
+  .frame {
+    max-inline-size: var(--content-width);
+    margin-inline: auto;
+  }
+
+  .heading {
+    margin-block-start: var(--space-6);
+    font-size: var(--text-heading);
+    font-stretch: var(--stretch-display);
+    line-height: var(--leading-heading);
+    letter-spacing: -0.01em;
+  }
+
+  .section[data-page-heading] .heading {
+    margin-block-start: var(--space-7);
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: -0.02em;
+  }
+
+  .heading-line {
+    display: block;
+  }
+
+  .content {
+    margin-block-start: var(--space-7);
+  }
+
+  .content[data-has-media] {
+    display: grid;
+    row-gap: var(--space-7);
+  }
+
+  @media (min-width: 64rem) {
+    .content[data-has-media] {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--space-8);
+      align-items: start;
+    }
+  }
+</style>

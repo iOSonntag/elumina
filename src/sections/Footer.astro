@@ -1,1 +1,97 @@
-<p>Footer</p>
+---
+import {
+  companyName,
+  legalLinks,
+  legalNavigationLabel,
+  shopNote,
+} from '@/content/footer';
+import Wordmark from '@/design/Wordmark.astro';
+import { buildShopPageUrl } from '@/shop/addresses';
+
+const shopHomeUrl = buildShopPageUrl('home');
+const shopHost = new URL(shopHomeUrl).hostname.replace(/^www\./u, '');
+---
+
+<footer class="footer">
+  <div class="frame">
+    <div class="maker">
+      <Wordmark />
+      <p class="company">{companyName}</p>
+    </div>
+    <p class="shop-note">
+      {shopNote.beforeHost} <a href={shopHomeUrl}>{shopHost}</a>
+      {shopNote.afterHost}
+    </p>
+    <nav aria-label={legalNavigationLabel}>
+      <ul class="legal">
+        {legalLinks.map((link) => (
+          <li>
+            <a href={buildShopPageUrl(link.page)}>{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-block: var(--space-8) var(--space-7);
+    padding-inline: var(--gutter);
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+  }
+
+  .frame {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+    max-inline-size: var(--content-width);
+    margin-inline: auto;
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .company,
+  .shop-note {
+    color: var(--ink-muted);
+  }
+
+  .company {
+    margin-block-start: var(--space-3);
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent);
+    transition: text-decoration-color var(--duration-quick) var(--ease-light);
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration-color: var(--ink);
+  }
+
+  .shop-note a {
+    color: var(--ink);
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+  }
+
+  .legal a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  @media (min-width: 64rem) {
+    .frame {
+      grid-template-columns: auto 1fr auto;
+      align-items: baseline;
+    }
+  }
+</style>

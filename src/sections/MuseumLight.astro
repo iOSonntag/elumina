@@ -1,1 +1,61 @@
-<p>MuseumLight</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  museumLightHeading,
+  museumLightLead,
+  museumLightProperties,
+} from '@/content/museum-light';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+---
+
+<Section id={sectionIds.museumLight} heading={museumLightHeading}>
+  <p class="lead">{museumLightLead}</p>
+  <ul class="properties">
+    {museumLightProperties.map((property) => (
+      <li class="property">
+        <h3 class="name">{property.name}</h3>
+        <p class="text">{property.text}</p>
+        <ObjectLabel title={property.factName} lines={property.factLines} />
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .lead {
+    font-size: var(--text-lead);
+    color: var(--ink-muted);
+  }
+
+  .properties {
+    display: grid;
+    gap: var(--space-7);
+    margin-block-start: var(--space-8);
+  }
+
+  .property {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    row-gap: var(--space-4);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .name {
+    font-size: var(--text-subheading);
+    font-stretch: var(--stretch-display);
+    line-height: var(--leading-heading);
+  }
+
+  .text {
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 56rem) {
+    .properties {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-block-start: var(--space-9);
+    }
+  }
+</style>

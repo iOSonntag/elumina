@@ -1,0 +1,76 @@
+---
+type Props = {
+  href: string;
+  // The primary form is the one action a block asks for; the quiet form stands beside it.
+  emphasis: 'primary' | 'quiet';
+};
+---
+
+<a
+  class="action-link"
+  href={Astro.props.href}
+  data-emphasis={Astro.props.emphasis}
+>
+  <slot />
+  {Astro.props.emphasis === 'primary' && <span aria-hidden="true">→</span>}
+</a>
+
+<style>
+  .action-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 2.75rem;
+    font-size: var(--text-body);
+    line-height: var(--leading-label);
+    color: var(--ink);
+    text-decoration: none;
+    transition-property: border-color, text-decoration-color;
+    transition-duration: var(--duration-quick);
+    transition-timing-function: var(--ease-light);
+  }
+
+  .action-link[data-emphasis='primary'] {
+    position: relative;
+    isolation: isolate;
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid color-mix(in oklab, var(--ink) 42%, transparent);
+  }
+
+  /* Lit from above, as a spot on the rail lights a label on the wall. */
+  .action-link[data-emphasis='primary']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--ink) 24%, transparent),
+      color-mix(in oklab, var(--ink) 7%, transparent)
+    );
+    opacity: 0;
+    transition: opacity var(--duration-quick) var(--ease-light);
+  }
+
+  .action-link[data-emphasis='primary']:hover,
+  .action-link[data-emphasis='primary']:focus-visible {
+    border-color: var(--ink);
+  }
+
+  .action-link[data-emphasis='primary']:hover::before,
+  .action-link[data-emphasis='primary']:focus-visible::before {
+    opacity: 1;
+  }
+
+  .action-link[data-emphasis='quiet'] {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent);
+  }
+
+  .action-link[data-emphasis='quiet']:hover,
+  .action-link[data-emphasis='quiet']:focus-visible {
+    text-decoration-color: var(--ink);
+  }
+</style>

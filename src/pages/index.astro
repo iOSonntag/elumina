@@ -6,6 +6,7 @@ import '@/design/base.css';
 
 import Dawn from '@/design/Dawn.astro';
 import Ground from '@/design/Ground.astro';
+import DocumentHead from '@/sections/DocumentHead.astro';
 import Footer from '@/sections/Footer.astro';
 import GalleryScene from '@/sections/GalleryScene.astro';
 import Header from '@/sections/Header.astro';
@@ -24,7 +25,9 @@ import SystemSteps from '@/sections/SystemSteps.astro';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Elumina</title>
+    <DocumentHead />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-archivo" preload />
   </head>
   <body>

@@ -13,12 +13,13 @@
 
     --font-family: var(--font-archivo), sans-serif;
 
-    --text-display: clamp(2.5rem, 1.1rem + 6.2vw, 7.25rem);
+    --text-display: clamp(2.75rem, 1.2rem + 5.2vw, 6.5rem);
     --text-heading: clamp(2rem, 1.35rem + 2.9vw, 4.25rem);
     --text-subheading: clamp(1.375rem, 1.2rem + 0.75vw, 1.875rem);
     --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
     --text-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
     --text-label: 0.875rem;
+    --text-wordmark: 1.375rem;
 
     --weight-display: 300;
     --weight-text: 400;
@@ -27,6 +28,7 @@
     /* The width axis of the typeface: a headline widens with the viewport. */
     --stretch-display: 100%;
     --stretch-text: 100%;
+    --stretch-wordmark: 125%;
 
     --leading-display: 1.02;
     --leading-heading: 1.08;
