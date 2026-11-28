@@ -1,1 +1,97 @@
-<p>MuseumProof</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  museumProofCredit,
+  museumProofHeading,
+  museumProofLightFact,
+  museumProofLink,
+  museumProofStatement,
+  museumProofVideo,
+} from '@/content/museum-proof';
+import ActionLink from '@/design/ActionLink.astro';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+import { buildShopPageUrl } from '@/shop/addresses';
+
+const descriptionId = `${sectionIds.museumProof}-video-description`;
+---
+
+<Section id={sectionIds.museumProof} heading={museumProofHeading}>
+  <p class="statement">{museumProofStatement}</p>
+  <p class="credit">{museumProofCredit}</p>
+  <div class="fact">
+    <ObjectLabel
+      title={museumProofLightFact.title}
+      lines={museumProofLightFact.lines}
+    />
+  </div>
+  <div class="link">
+    <ActionLink href={buildShopPageUrl(museumProofLink.page)} emphasis="quiet">
+      {museumProofLink.label}
+    </ActionLink>
+  </div>
+  <figure slot="media" class="film">
+    <video
+      class="video"
+      src={museumProofVideo.src}
+      poster={museumProofVideo.poster.src}
+      width={museumProofVideo.poster.width}
+      height={museumProofVideo.poster.height}
+      controls
+      muted
+      playsinline
+      preload="none"
+      aria-describedby={descriptionId}
+    ></video>
+    <figcaption id={descriptionId} class="description">
+      {museumProofVideo.description}
+    </figcaption>
+  </figure>
+</Section>
+
+<style>
+  .statement {
+    font-size: var(--text-lead);
+  }
+
+  .credit {
+    margin-block-start: var(--space-5);
+    color: var(--ink-muted);
+  }
+
+  .fact {
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .link {
+    margin-block-start: var(--space-6);
+  }
+
+  .film {
+    display: grid;
+    row-gap: var(--space-4);
+    max-inline-size: 18rem;
+    margin: var(--space-8) 0 0;
+  }
+
+  .video {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    background-color: var(--ground-raised);
+  }
+
+  .description {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 64rem) {
+    .film {
+      margin-block-start: 0;
+    }
+  }
+</style>

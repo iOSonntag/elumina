@@ -1,1 +1,40 @@
-<p>GalleryScene</p>
+---
+import { sectionIds } from '@/content/anchors';
+import {
+  galleryScene,
+  gallerySceneExplanation,
+  gallerySceneHeading,
+  gallerySceneInvitation,
+} from '@/content/gallery-scene';
+import Section from '@/design/Section.astro';
+import LightScene from '@/light-scene/LightScene.astro';
+---
+
+<Section id={sectionIds.galleryScene} heading={gallerySceneHeading}>
+  <p class="invitation">{gallerySceneInvitation}</p>
+  <p class="explanation">{gallerySceneExplanation}</p>
+  <div slot="media" class="scene">
+    <LightScene definition={galleryScene} />
+  </div>
+</Section>
+
+<style>
+  .invitation {
+    font-size: var(--text-lead);
+  }
+
+  .explanation {
+    margin-block-start: var(--space-5);
+    color: var(--ink-muted);
+  }
+
+  .scene {
+    margin-block-start: var(--space-7);
+  }
+
+  @media (min-width: 64rem) {
+    .scene {
+      margin-block-start: 0;
+    }
+  }
+</style>
