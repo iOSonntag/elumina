@@ -46,19 +46,18 @@ export const buildCurrencyWitnessBody = (params: {
   };
 };
 
-export const realBeginnerSetProduct = buildCatalogueProduct(
-  BEGINNER_SET_HANDLE,
-  [realProductAmounts[BEGINNER_SET_HANDLE]],
+const buildRealCatalogueProduct = (
+  handle: ShopProductHandle,
+): CatalogueProductBody => {
+  return buildCatalogueProduct(handle, [realProductAmounts[handle]]);
+};
+
+export const realBeginnerSetProduct =
+  buildRealCatalogueProduct(BEGINNER_SET_HANDLE);
+
+export const realCatalogueProducts = shopProductHandles.map(
+  buildRealCatalogueProduct,
 );
-
-export const realCatalogueProducts: CatalogueProductBody[] =
-  shopProductHandles.map((handle) => {
-    if (handle === BEGINNER_SET_HANDLE) {
-      return realBeginnerSetProduct;
-    }
-
-    return buildCatalogueProduct(handle, [realProductAmounts[handle]]);
-  });
 
 export const realCatalogueBody = buildCatalogueBody(realCatalogueProducts);
 
