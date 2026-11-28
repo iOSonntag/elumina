@@ -54,22 +54,7 @@ export default defineConfig(
     assets: { surface: 'every-file', imports: [] },
     product: { surface: ['facts.ts'], imports: [] },
     shop: { surface: ['addresses.ts', 'Price.astro'], imports: [] },
-    design: {
-      surface: [
-        'tokens.css',
-        'base.css',
-        'Ground.astro',
-        'Dawn.astro',
-        'Rail.astro',
-        'Section.astro',
-        'Photo.astro',
-        'ActionLink.astro',
-        'ObjectLabel.astro',
-        'object-label.ts',
-        'Wordmark.astro',
-      ],
-      imports: [],
-    },
+    design: { surface: 'every-file', imports: [] },
     'light-scene': {
       surface: ['LightStage.astro', 'LightScene.astro', 'definition.ts'],
       imports: [

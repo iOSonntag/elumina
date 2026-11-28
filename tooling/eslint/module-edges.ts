@@ -12,10 +12,7 @@ type ModuleRow<TModule extends string> = {
   imports: ModuleGrant<TModule>[];
 };
 
-export type ModuleTable<TModule extends string> = Record<
-  TModule,
-  ModuleRow<TModule>
->;
+type ModuleTable<TModule extends string> = Record<TModule, ModuleRow<TModule>>;
 
 const TABLE_NAME = 'the module table of eslint.config.ts';
 
@@ -177,6 +174,14 @@ export const buildModuleImportBlocks = <TModule extends string>(
       files: [`src/${module}/**`],
       rules: {
         'no-restricted-imports': buildModuleRestrictedImports(table, module),
+        // no-restricted-imports reads no import(), so a dynamic import would pass every edge.
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: 'ImportExpression',
+            message: `${module} imports statically, since ${TABLE_NAME} holds no dynamic import().`,
+          },
+        ],
       },
     };
   });

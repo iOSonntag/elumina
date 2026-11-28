@@ -1,63 +1,45 @@
-import { Linter } from 'eslint';
-import tseslint from 'typescript-eslint';
 import { describe, expect, test } from 'vitest';
 
+import { lintTypeScriptSource } from './lint-typescript-source.ts';
 import { buildModuleImportBlocks } from './module-edges.ts';
 
-import type { ModuleTable } from './module-edges.ts';
-
-type SampleModule = 'media' | 'facts' | 'shop' | 'content';
-
-const sampleTable: ModuleTable<SampleModule> = {
+const sampleBlocks = buildModuleImportBlocks({
   media: { surface: 'every-file', imports: [] },
   facts: { surface: ['facts.ts'], imports: [] },
   shop: { surface: ['addresses.ts', 'Price.astro'], imports: [] },
+  design: { surface: 'every-file', imports: [] },
   content: {
     surface: 'every-file',
     imports: [
       { module: 'media', access: 'whole' },
       { module: 'facts', access: 'whole' },
       { module: 'shop', access: 'types-only' },
+      { module: 'design', access: 'types-only' },
     ],
   },
-};
+});
 
 const lintContentSource = (source: string): string[] => {
-  const linter = new Linter({ configType: 'flat' });
-  const messages = linter.verify(
-    source,
-    [
-      {
-        files: ['**/*.ts'],
-        languageOptions: { parser: tseslint.parser },
-      },
-      ...buildModuleImportBlocks(sampleTable),
-    ],
-    { filename: 'src/content/hero.ts' },
-  );
-
-  return messages.map((message) => {
-    return message.message;
+  return lintTypeScriptSource({
+    source: source,
+    filename: 'src/content/hero.ts',
+    blocks: sampleBlocks,
   });
 };
 
 describe('the module cycle', () => {
   test('names the cycle of a table', () => {
-    const cyclicTable: ModuleTable<SampleModule> = {
-      media: { surface: 'every-file', imports: [] },
-      facts: {
-        surface: ['facts.ts'],
-        imports: [{ module: 'content', access: 'whole' }],
-      },
-      shop: { surface: ['addresses.ts'], imports: [] },
-      content: {
-        surface: 'every-file',
-        imports: [{ module: 'facts', access: 'types-only' }],
-      },
-    };
-
     expect(() => {
-      return buildModuleImportBlocks(cyclicTable);
+      return buildModuleImportBlocks({
+        facts: {
+          surface: ['facts.ts'],
+          imports: [{ module: 'content', access: 'whole' }],
+        },
+        content: {
+          surface: 'every-file',
+          imports: [{ module: 'facts', access: 'types-only' }],
+        },
+      });
     }).toThrow(
       'the module table of eslint.config.ts holds a cycle: facts -> content -> facts',
     );
@@ -80,36 +62,42 @@ import { hero } from './hero-copy';
     ).toEqual([]);
   });
 
-  test('refuses an import past a surface', () => {
-    expect(
-      lintContentSource(`import { beam } from '@/facts/beam';`),
-    ).toHaveLength(1);
+  test.each([
+    ['an import past a surface', `import { beam } from '@/facts/beam';`],
+    [
+      'a module the row does not grant',
+      `import { label } from '@/assets/Label.astro';`,
+    ],
+    [
+      'an import with a parent segment',
+      `import { BEAM } from '../facts/facts';`,
+    ],
+    [
+      'a value import of a surface file granted for types alone',
+      `import { shopUrl } from '@/shop/addresses';`,
+    ],
+    [
+      'a value import of an .astro file granted for types alone',
+      `import Price from '@/shop/Price.astro';`,
+    ],
+    [
+      'a value import of a module of every file granted for types alone',
+      `import Section from '@/design/Section.astro';`,
+    ],
+  ])('refuses %s', (_, source) => {
+    expect(lintContentSource(source)).toEqual(['no-restricted-imports']);
   });
 
-  test('refuses a module the row does not grant', () => {
-    expect(
-      lintContentSource(`import { label } from '@/design/Label.astro';`),
-    ).toHaveLength(1);
+  test.each([
+    `import type { ShopPage } from '@/shop/addresses';`,
+    `import type { SectionTone } from '@/design/section-tone';`,
+  ])('passes a type import granted for types alone: %s', (source) => {
+    expect(lintContentSource(source)).toEqual([]);
   });
 
-  test('refuses an import with a parent segment', () => {
+  test('refuses a dynamic import, which no-restricted-imports does not read', () => {
     expect(
-      lintContentSource(`import { BEAM } from '../facts/facts';`),
-    ).toHaveLength(1);
-  });
-
-  test('refuses a value import of a module granted for types alone', () => {
-    expect(
-      lintContentSource(`import { shopUrl } from '@/shop/addresses';`),
-    ).toHaveLength(1);
-    expect(
-      lintContentSource(`import Price from '@/shop/Price.astro';`),
-    ).toHaveLength(1);
-  });
-
-  test('passes a type import of a module granted for types alone', () => {
-    expect(
-      lintContentSource(`import type { ShopPage } from '@/shop/addresses';`),
-    ).toEqual([]);
+      lintContentSource(`const price = await import('@/shop/price');`),
+    ).toEqual(['no-restricted-syntax']);
   });
 });

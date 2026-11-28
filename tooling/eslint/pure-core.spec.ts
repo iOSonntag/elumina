@@ -1,61 +1,78 @@
-import { Linter } from 'eslint';
-import tseslint from 'typescript-eslint';
 import { describe, expect, test } from 'vitest';
 
+import { lintTypeScriptSource } from './lint-typescript-source.ts';
+import { buildModuleImportBlocks } from './module-edges.ts';
 import { buildPureCoreBlock } from './pure-core.ts';
 
-const CORE_FILE = 'src/core.ts';
+const CORE_FILE = 'src/core/model.ts';
+
+// In the order of eslint.config.ts, whose later block replaces a rule an earlier one sets.
+const coreBlocks = [
+  ...buildModuleImportBlocks({ core: { surface: 'every-file', imports: [] } }),
+  buildPureCoreBlock([CORE_FILE]),
+];
 
 const lintCoreSource = (source: string): string[] => {
-  const linter = new Linter({ configType: 'flat' });
-  const messages = linter.verify(
-    source,
-    [
-      { files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } },
-      buildPureCoreBlock([CORE_FILE]),
-    ],
-    { filename: CORE_FILE },
-  );
-  const fatal = messages.find((message) => {
-    return message.fatal === true;
-  });
-
-  if (fatal !== undefined) {
-    throw new Error(`The source does not parse: ${fatal.message}`);
-  }
-
-  return messages.map((message) => {
-    return message.ruleId ?? '';
+  return lintTypeScriptSource({
+    source: source,
+    filename: CORE_FILE,
+    blocks: coreBlocks,
   });
 };
 
+const GLOBALS_RULE = 'elumina/pure-core-globals';
+
 describe('buildPureCoreBlock', () => {
   test.each([
-    'const nowMs = Date.now();',
-    'const today = new Date();',
-    'const todayText = Date();',
-    'const nowMs = globalThis.Date.now();',
-    'const { now } = Date;',
-    "const nowMs = Date['now']();",
-    'const clock = { Date: Date };',
-    'const share = Math.random();',
-    'const share = globalThis.Math.random();',
-    'const { random } = Math;',
-    "const share = Math['random']();",
-    'const id = crypto.randomUUID();',
-  ])('refuses %s', (source) => {
-    expect(lintCoreSource(source)).toEqual(['no-restricted-syntax']);
+    ['const nowMs = Date.now();', [GLOBALS_RULE]],
+    ['const today = new Date();', [GLOBALS_RULE]],
+    ['const today = new Date(...[]);', [GLOBALS_RULE]],
+    ['const todayText = Date();', [GLOBALS_RULE]],
+    ['const startMs = Date.UTC(2026, 0, 1);', [GLOBALS_RULE]],
+    ['const nowMs = globalThis.Date.now();', [GLOBALS_RULE]],
+    ['const { now } = Date;', [GLOBALS_RULE]],
+    ["const nowMs = Date['now']();", [GLOBALS_RULE]],
+    ['const clock = { Date: Date };', [GLOBALS_RULE]],
+    ['const now = Temporal.Now.instant();', [GLOBALS_RULE]],
+    ["const nowMs = Function('return Date.now()')();", [GLOBALS_RULE]],
+    ['const id = crypto.randomUUID();', [GLOBALS_RULE]],
+    ['const share = globalThis.Math.random();', [GLOBALS_RULE]],
+    ['const share = Math.random();', ['no-restricted-properties']],
+    [
+      'const { random } = Math;',
+      ['no-restricted-properties', 'no-restricted-syntax'],
+    ],
+    [
+      "const share = Math['random']();",
+      ['no-restricted-properties', 'no-restricted-syntax'],
+    ],
+    [
+      "const todayText = new Intl.DateTimeFormat('de-DE').format();",
+      ['no-restricted-properties'],
+    ],
+    ["const price = await import('./price');", ['no-restricted-syntax']],
+    ['const url = import.meta.url;', ['no-restricted-syntax']],
+    ['const make = (() => {}).constructor;', ['no-restricted-syntax']],
+    ["const make = Number['constructor'];", ['no-restricted-syntax']],
+    [
+      "const make = Reflect.get(Number, 'constructor');",
+      [GLOBALS_RULE, 'no-restricted-syntax'],
+    ],
+  ])('refuses %s', (source, ruleIds) => {
+    expect(lintCoreSource(source).toSorted()).toEqual(ruleIds);
   });
 
   test.each([
-    'const startMs = Date.UTC(2026, 0, 1);',
-    "const startMs = Date.parse('2026-01-01');",
-    'const start = new Date(0);',
-    'const format = (start: Date): string => { return start.toISOString(); };',
-    'type DateConstructorType = typeof Date;',
     'const radius = Math.max(Math.PI, 2);',
     "const price = new Intl.NumberFormat('de-DE').format(1);",
+    'type PriceOptions = Intl.NumberFormatOptions;',
+    "const text = String(Number.parseFloat('1.5'));",
+    'const items = Array.from([1]);',
+    'const missing = undefined;',
     'const label = { random: 1 }.random;',
+    'const format = (start: Date): string => { return start.toISOString(); };',
+    'type DateConstructorType = typeof Date;',
+    'type Iterable = { [Symbol.iterator]: () => number };',
   ])('passes %s', (source) => {
     expect(lintCoreSource(source)).toEqual([]);
   });
