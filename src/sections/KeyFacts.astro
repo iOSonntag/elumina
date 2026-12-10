@@ -1,0 +1,34 @@
+---
+import { sectionIds } from '@/content/anchors';
+import { keyFacts, keyFactsHeading } from '@/content/key-facts';
+import ObjectLabel from '@/design/ObjectLabel.astro';
+import Section from '@/design/Section.astro';
+---
+
+<Section id={sectionIds.keyFacts} heading={keyFactsHeading}>
+  <ul class="facts">
+    {keyFacts.map((fact) => (
+      <li>
+        <ObjectLabel title={fact.name} lines={[fact.text]} />
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .facts {
+    display: grid;
+    gap: var(--space-4) var(--space-7);
+  }
+
+  .facts li {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--rule-width) solid var(--line);
+  }
+
+  @media (min-width: 56rem) {
+    .facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

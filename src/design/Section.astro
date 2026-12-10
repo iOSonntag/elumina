@@ -1,11 +1,9 @@
 ---
-import Rail from './Rail.astro';
-
 type Props = {
   id: string;
   // A list sets each item on a line of its own, such as one sentence per line.
   heading: string | string[];
-  // The hero alone sets it: its heading is the h1 of the page.
+  // The hero alone sets it: its heading is the h1 of the page, and it fills the first screen.
   isPageHeading?: boolean;
 };
 
@@ -31,7 +29,6 @@ const hasMedia = Astro.slots.has('media');
   data-page-heading={Astro.props.isPageHeading === true ? '' : undefined}
 >
   <div class="frame">
-    <Rail />
     <HeadingTag id={headingId} class="heading">
       {headingLines.map((line) => (
         <span class="heading-line">{line}</span>
@@ -56,13 +53,33 @@ const hasMedia = Astro.slots.has('media');
     padding-inline: var(--gutter);
   }
 
+  /*
+   * The section of the page heading fills the first screen under the header. Its content takes the
+   * height the heading leaves, and on a screen too short for it the section grows.
+   */
   .section[data-page-heading] {
-    padding-block-start: var(--space-5);
+    min-block-size: calc(100svh - var(--header-height));
+    padding-block: var(--space-2);
   }
 
+  .section[data-page-heading],
+  .section[data-page-heading] .frame,
+  .section[data-page-heading] .content,
+  .section[data-page-heading] .text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section[data-page-heading] .frame {
+    grid-template-rows: auto 1fr;
+    inline-size: 100%;
+  }
+
+  /* Every section opens with one copper line, as thick as the rail of the light scenes. */
   .frame {
     max-inline-size: var(--content-width);
     margin-inline: auto;
+    border-block-start: var(--rail-thickness) solid var(--color-kupfer);
   }
 
   .heading {
@@ -72,7 +89,6 @@ const hasMedia = Astro.slots.has('media');
   }
 
   .section[data-page-heading] .heading {
-    margin-block-start: var(--space-7);
     font-size: var(--text-display);
     line-height: var(--leading-display);
     letter-spacing: var(--tracking-display);

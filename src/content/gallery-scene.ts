@@ -44,6 +44,6 @@ export const galleryScene = {
   id: sectionIds.galleryScene,
   heading: 'Zieh das Licht.',
   lead: 'Fass den Spot an der Schiene oder sein Licht an der Wand, und zieh ihn über das Bild.',
-  text: 'So arbeitet Elumina an deiner Wand: Der Spot haftet magnetisch auf der Schiene. Du schiebst ihn dorthin, wo etwas zu sehen ist, und richtest ihn aus.',
+  text: 'So arbeitet LightIT an deiner Wand: Der Spot haftet magnetisch auf der Schiene. Du schiebst ihn dorthin, wo etwas zu sehen ist, und richtest ihn aus.',
   definition: galleryDefinition,
 };

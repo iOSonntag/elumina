@@ -38,13 +38,18 @@ import Wordmark from '@/design/Wordmark.astro';
 </header>
 
 <style>
+  /* The first section fills the screen under the header, so the token alone sets its height. */
   .header {
-    padding-block: var(--space-4);
+    display: grid;
+    align-content: center;
+    min-block-size: var(--header-height);
     padding-inline: var(--gutter);
+    padding-top: var(--space-2);
   }
 
   .frame {
     display: grid;
+    inline-size: 100%;
     grid-template-areas:
       'home shop'
       'navigation navigation';

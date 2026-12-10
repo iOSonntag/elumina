@@ -61,11 +61,18 @@
     --portrait-media-width: 18rem;
     --label-width-minimum: 13rem;
 
-    --rail-thickness: 0.375rem;
+    --rail-thickness: 0.25rem;
     --rule-width: 1px;
+    --corner-radius: 0.375rem;
 
     /* The smallest side of a control a finger presses. */
     --target-size: 2.75rem;
+
+    /* The header holds one row of targets, and on a narrow screen a second one for the anchors. */
+    --header-rows: 2;
+    --header-height: calc(
+      var(--header-rows) * var(--target-size) + 2 * var(--space-4)
+    );
 
     --underline-thickness: 1px;
     --underline-offset: 0.3em;
@@ -88,6 +95,7 @@
   @media (min-width: 48rem) {
     :root {
       --stretch-display: 112%;
+      --header-rows: 1;
     }
   }
 

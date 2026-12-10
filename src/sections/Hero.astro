@@ -1,29 +1,31 @@
 ---
 import { sectionIds } from '@/content/anchors';
 import {
-  heroFacts,
-  heroFactsLabel,
+  heroAction,
   heroHeading,
   heroLead,
   heroPhoto,
-  heroPrimaryAction,
-  heroQuietAction,
+  heroPitch,
 } from '@/content/hero';
 import ActionLink from '@/design/ActionLink.astro';
-import ObjectLabel from '@/design/ObjectLabel.astro';
+import EmphasisedText from '@/design/EmphasisedText.astro';
 import Photo from '@/design/Photo.astro';
 import Section from '@/design/Section.astro';
 ---
 
 <Section id={sectionIds.hero} heading={heroHeading} isPageHeading>
   <div class="stage">
-    <p class="lead">{heroLead}</p>
-    <div class="actions">
-      <ActionLink href={heroPrimaryAction.href} emphasis="primary">
-        {heroPrimaryAction.label}
-      </ActionLink>
-      <ActionLink href={heroQuietAction.href} emphasis="quiet">
-        {heroQuietAction.label}
+    <div class="lead">
+      <p class="statement">
+        <EmphasisedText phrases={heroLead} />
+      </p>
+      <p class="pitch">
+        <EmphasisedText phrases={heroPitch} />
+      </p>
+    </div>
+    <div class="action">
+      <ActionLink href={heroAction.href} emphasis="primary">
+        {heroAction.label}
       </ActionLink>
     </div>
     <div class="light">
@@ -34,13 +36,6 @@ import Section from '@/design/Section.astro';
         isPriority
       />
     </div>
-    <ul class="facts" aria-label={heroFactsLabel}>
-      {heroFacts.map((fact) => (
-        <li>
-          <ObjectLabel title={fact.name} lines={[fact.text]} />
-        </li>
-      ))}
-    </ul>
   </div>
 </Section>
 
@@ -51,8 +46,8 @@ import Section from '@/design/Section.astro';
     grid-template-areas:
       'light'
       'lead'
-      'actions'
-      'facts';
+      'action';
+    align-content: start;
   }
 
   .lead {
@@ -61,12 +56,23 @@ import Section from '@/design/Section.astro';
     font-size: var(--text-lead);
   }
 
-  .actions {
-    grid-area: actions;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-4) var(--space-6);
+  /* The lead sets its own width, so its paragraphs do not keep to the measure. */
+  .lead p {
+    max-inline-size: none;
+  }
+
+  /* The statement reads in the light weight of the headline, so its two phrases stand out of it. */
+  .statement {
+    font-weight: var(--weight-display);
+  }
+
+  .pitch {
+    margin-block-start: var(--space-4);
+    color: var(--ink-muted);
+  }
+
+  .action {
+    grid-area: action;
     margin-block-start: var(--space-6);
   }
 
@@ -112,40 +118,45 @@ import Section from '@/design/Section.astro';
     }
   }
 
-  .facts {
-    grid-area: facts;
-    display: grid;
-    row-gap: var(--space-4);
-    margin-block-start: var(--space-7);
-  }
-
-  .facts li {
-    padding-block-start: var(--space-3);
-    border-block-start: var(--rule-width) solid var(--line);
-  }
-
   @media (min-width: 64rem) {
     .stage {
+      position: relative;
       grid-template-areas:
         'lead light'
-        'actions light'
-        'facts light';
+        'action light';
       grid-template-columns: var(--columns-text-media);
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto 1fr;
       column-gap: var(--space-8);
     }
 
+    /*
+     * The lead is wider than the text column: it spans the stage and takes half of it and a
+     * little more, so its end lies over the left edge of the photo, which the mask lets fall off
+     * into Nacht there.
+     */
     .lead {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      z-index: 1;
+      inline-size: 52%;
+      max-inline-size: none;
       margin-block-start: 0;
     }
 
+    /*
+     * Out of the flow, the photo adds no height to the stage, which is as tall as the screen
+     * leaves it; its grid area still places it, moved right by the gutter, so its faded edge
+     * runs out to the edge of a screen no wider than the content. A stage shorter than the photo
+     * crops it at the bottom, so the beams stay.
+     */
     .light {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: var(--gutter) calc(-1 * var(--gutter));
+      max-block-size: 100%;
+      overflow: hidden;
       mask-image: var(--falloff-horizontal), var(--falloff-vertical);
       mask-composite: intersect;
-    }
-
-    .facts {
-      align-self: end;
     }
   }
 </style>

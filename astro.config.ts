@@ -19,6 +19,15 @@ export default defineConfig({
             stretch: '62% 125%',
             style: 'normal',
           },
+          {
+            // The italic of the same subset and axes, which the lead of the hero stresses a phrase in.
+            src: [
+              './node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-italic.woff2',
+            ],
+            weight: '100 900',
+            stretch: '62% 125%',
+            style: 'italic',
+          },
         ],
       },
     },

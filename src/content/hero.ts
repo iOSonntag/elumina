@@ -1,34 +1,33 @@
 import threeSpotsWarmBeams from '@/assets/photos/three-spots-warm-beams.jpg';
-import {
-  colourRendering,
-  systemVoltage,
-  warmColourTemperature,
-} from '@/product/facts';
+import type { EmphasisedTextPhrase } from '@/design/emphasised-text';
 
 import { sectionIds } from './anchors';
 
-export const heroHeading = ['Museumslicht.', 'Jetzt für dein Zuhause.'];
+export const heroHeading = ['Dein Zuhause verdient', 'nur das beste Licht.'];
 
-export const heroLead =
-  'Elumina ist ein Schienenlicht mit kleinen Spots: Sie haften magnetisch auf einer geklebten Schiene, und du richtest sie auf das aus, was du zeigen willst.';
+export const heroLead: EmphasisedTextPhrase[] = [
+  { text: 'Gutes Licht strahlt ', emphasis: 'none' },
+  { text: 'herrliche Wärme', emphasis: 'stress' },
+  { text: ' aus und beleuchtet ', emphasis: 'none' },
+  { text: 'genau das', emphasis: 'strong' },
+  { text: ', was du zeigen willst.', emphasis: 'none' },
+];
 
-export const heroPrimaryAction = {
-  label: 'Licht ausprobieren',
+export const heroPitch: EmphasisedTextPhrase[] = [
+  {
+    text: 'Bisher war solches Licht ein teurer Luxus – dank ',
+    emphasis: 'none',
+  },
+  { text: 'deutscher Ingenieurskunst', emphasis: 'strong' },
+  { text: ' ist es ab sofort ', emphasis: 'none' },
+  { text: 'für alle da', emphasis: 'stress' },
+  { text: '.', emphasis: 'none' },
+];
+
+export const heroAction = {
+  label: 'Licht neu erfahren',
   href: `#${sectionIds.galleryScene}`,
 };
-
-export const heroQuietAction = {
-  label: 'Beginner Set ansehen',
-  href: `#${sectionIds.offer}`,
-};
-
-export const heroFactsLabel = 'Eckdaten';
-
-export const heroFacts = [
-  colourRendering,
-  warmColourTemperature,
-  systemVoltage,
-];
 
 export const heroPhoto = {
   src: threeSpotsWarmBeams,

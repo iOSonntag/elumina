@@ -1,0 +1,26 @@
+---
+import type { EmphasisedTextPhrase } from './emphasised-text';
+
+type Props = {
+  phrases: EmphasisedTextPhrase[];
+};
+---
+
+{Astro.props.phrases.map((phrase) => {
+  switch (phrase.emphasis) {
+    case 'none':
+      return phrase.text;
+    case 'stress':
+      return <em>{phrase.text}</em>;
+    case 'strong':
+      return <strong>{phrase.text}</strong>;
+  }
+})}
+
+<style>
+  /* A strong phrase takes the full ink, so it stands out of a muted text as well. */
+  strong {
+    font-weight: var(--weight-strong);
+    color: var(--ink);
+  }
+</style>
